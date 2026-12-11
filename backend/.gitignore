@@ -1,0 +1,17 @@
+# ENVIRONMENT VARIABLES & SECRETS
+.env
+
+# PYTHON VIRTUAL ENVIRONMENTS
+.venv/
+
+# PYTHON CACHE FILES
+__pycache__/
+*.py[cod]
+
+# TYPE CHECKERS & LINTERS
+.ruff_cache/
+.pytype/
+
+# LOG FILES
+*.log
+logs/
