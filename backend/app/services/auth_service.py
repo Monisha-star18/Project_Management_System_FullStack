@@ -21,7 +21,7 @@ class AuthService:
 
     async def login( self, email_id: str, password: str ) -> str:
 
-        user = await self.repository.get_employee_by_email(email_id)
+        user = await self.repository.get_employee_by_email(email_id.strip().lower())
 
         if user is None:
             logger.warning("Login failed")

@@ -34,7 +34,7 @@ class ProjectRepositoryInterface(ABC):
         lead_id: int | None = None,
         created_by: int | None = None,
         member_employee_id: int | None = None,
-    ) -> tuple[list[ProjectDetails], int]:
+    ) -> list[ProjectDetails]:
         """Retrieve paginated projects with optional filters."""
         ...
 

@@ -45,6 +45,8 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5500",
         "http://127.0.0.1:5500",
+        "http://localhost:8765",
+        "http://127.0.0.1:8765",
     ],
     allow_methods=["*"],
     allow_headers=["*"],

@@ -74,11 +74,12 @@ async def test_get_project_success(svc, project):
     assert await service.get_project_by_id(1010) is project
 
 
-async def test_get_all_projects(svc):
+async def test_get_all_projects_filters_by_team_lead(svc):
     service, repo, _, _ = svc
     repo.get_all_projects.return_value = ["project"]
-    assert await service.get_all_projects(1, 10) == ["project"]
-    repo.get_all_projects.assert_awaited_once_with(1, 10)
+    current_user = SimpleNamespace(employee_id=101, role="team_lead")
+    assert await service.get_all_projects(1, 10, current_user) == ["project"]
+    repo.get_all_projects.assert_awaited_once_with(1, 10, lead_id=101)
 
 
 async def test_update_project_commits(svc, project, lead):

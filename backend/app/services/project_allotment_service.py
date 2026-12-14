@@ -75,7 +75,7 @@ class ProjectAllotmentService:
 
         existing = await self.repository.get_membership(project_id, data.employee_id)
         
-        if existing is not None:
+        if existing is not None and existing.is_active:
             raise AllotmentConflictError()
 
         try:

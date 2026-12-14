@@ -78,6 +78,21 @@ async def test_add_duplicate_membership(svc, project_lead, employee, membership)
     with pytest.raises(AllotmentConflictError):
         await service.add_employee(1010, AllotmentCreate(employee_id=101), project_lead)
 
+async def test_add_reactivates_inactive_membership(svc, project_lead, employee, membership):
+    service, repo, employee_repo, db = svc
+    membership.is_active = False
+    membership.remark_on_remove = "Previous lead assignment"
+    repo.get_project_with_members.return_value = SimpleNamespace(lead_id=project_lead.employee_id)
+    employee_repo.get_employee_by_id.return_value = employee
+    repo.get_membership.return_value = membership
+
+    await service.add_employee(1010, AllotmentCreate(employee_id=101), project_lead)
+
+    assert membership.is_active is True
+    assert membership.remark_on_remove is None
+    repo.add_member.assert_not_awaited()
+    db.commit.assert_awaited_once()
+
 
 async def test_add_database_error_rolls_back(svc, project_lead, employee):
     service, repo, employee_repo, db = svc

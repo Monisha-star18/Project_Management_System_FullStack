@@ -54,6 +54,28 @@ class EmployeeRepository(EmployeeRepositoryInterface):
 
         return employees, total
 
+    async def get_inactive_employees(self, page: int, size: int):
+
+        query = (
+            select(EmployeeData)
+            .where(EmployeeData.is_active.is_(False))
+            .order_by(EmployeeData.employee_id.desc())
+            .offset((page - 1) * size)
+            .limit(size)
+        )
+
+        result = await self.db.execute(query)
+
+        count_result = await self.db.execute(
+            select(func.count(EmployeeData.employee_id))
+            .where(EmployeeData.is_active.is_(False))
+        )
+
+        employees = result.scalars().all()
+        total = count_result.scalar_one()
+
+        return employees, total
+
 
     async def get_employee_by_id(self, employee_id: int) -> EmployeeData | None:
 
@@ -62,6 +84,16 @@ class EmployeeRepository(EmployeeRepositoryInterface):
                 EmployeeData.employee_id == employee_id,
                 EmployeeData.is_active.is_(True)
             )
+        )
+
+        return result.scalar_one_or_none()
+
+    async def get_employee_by_id_including_inactive(
+        self, employee_id: int
+    ) -> EmployeeData | None:
+
+        result = await self.db.execute(
+            select(EmployeeData).where(EmployeeData.employee_id == employee_id)
         )
 
         return result.scalar_one_or_none()
@@ -78,4 +110,9 @@ class EmployeeRepository(EmployeeRepositoryInterface):
     async def soft_delete_employee(self, employee: EmployeeData) -> None:
 
         employee.is_active = False
+        await self.db.flush()
+
+    async def restore_employee(self, employee: EmployeeData) -> None:
+
+        employee.is_active = True
         await self.db.flush()

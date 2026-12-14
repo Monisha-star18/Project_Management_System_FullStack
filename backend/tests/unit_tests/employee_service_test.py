@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -14,7 +15,8 @@ from app.services.employee_service import EmployeeService
 
 VALID_EMPLOYEE = dict(
     full_name="Ravi Kumar", email="ravi@test.com", phone="9876543210",
-    department="IT", password="Passw0rd@1", joining_date="2026-01-01",
+    department="IT", password="Passw0rd@1",
+    joining_date=(date.today() - timedelta(days=1)).isoformat(),
 )
 
 

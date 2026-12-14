@@ -232,9 +232,11 @@ FastAPI automatically generates interactive documentation:
 | GET | `/api/auth/me` | Get the authenticated user's details. |
 | POST | `/api/employees/registration` | Create an employee (admin). |
 | GET | `/api/employees/` | List employees with pagination. |
+| GET | `/api/employees/inactive` | List inactive employees for restoration (admin). |
 | GET | `/api/employees/{employee_id}` | Get an employee. |
 | PATCH | `/api/employees/{employee_id}` | Update employee details (admin). |
 | DELETE | `/api/employees/{employee_id}` | Soft-delete an employee (admin). |
+| PATCH | `/api/employees/{employee_id}/restore` | Restore a soft-deleted employee (admin). |
 
 Login uses **form data** with `username` (the user's email) and `password` via `OAuth2PasswordRequestForm`.
 
@@ -265,7 +267,7 @@ Login uses **form data** with `username` (the user's email) and `password` via `
 | PATCH | `/api/tasks/{task_id}` | Update a task (team lead). |
 | PATCH | `/api/tasks/{task_id}/progress` | Update assigned task progress (employee). |
 | DELETE | `/api/tasks/{task_id}` | Delete a task (team lead). |
-| GET | `/api/reports/projects/{project_id}` | Get a project progress report (admin/team lead). |
+| GET | `/api/reports/projects/{project_id}` | Get a project progress report (authenticated user). |
 
 The **report** includes project details, active project-allotment count, total task count, completed task count, and a calculated completion percentage:
 

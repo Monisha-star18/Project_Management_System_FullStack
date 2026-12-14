@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.project import ProjectDetails
+from app.models.project_allotment import ProjectAllotment
 from app.repositories.interfaces.project_repository_interface import (
     ProjectRepositoryInterface,
 )
@@ -47,17 +48,31 @@ class ProjectRepository(ProjectRepositoryInterface):
         self,
         page: int,
         size: int,
-    )->ProjectDetails :
+        lead_id: int | None = None,
+        created_by: int | None = None,
+        member_employee_id: int | None = None,
+    ) -> list[ProjectDetails]:
+        query = select(ProjectDetails)
+        if lead_id is not None:
+            query = query.where(ProjectDetails.lead_id == lead_id)
+        if created_by is not None:
+            query = query.where(ProjectDetails.created_by == created_by)
+        if member_employee_id is not None:
+            query = query.join(
+                ProjectAllotment,
+                ProjectAllotment.project_id == ProjectDetails.project_id,
+            ).where(
+                ProjectAllotment.employee_id == member_employee_id,
+                ProjectAllotment.is_active.is_(True),
+            )
+
         query = (
-            select(ProjectDetails)
-            .order_by(ProjectDetails.project_id)
+            query.order_by(ProjectDetails.created_at.desc(), ProjectDetails.project_id.desc())
             .offset((page - 1) * size)
             .limit(size)
         )
-
         result = await self.db.execute(query)
-
-        return list(result.scalars().all()) 
+        return list(result.scalars().unique().all())
 
     async def update_project(
         self,

@@ -1,108 +1,228 @@
 import AuthAPI from "../api/auth_api.js";
 import { showSweetAlert } from "../utils/sweet_alert.js";
 
-$(document).ready(function () {
+const DASHBOARD_PATHS = {
+  admin: "./pages/admin_dashboard.html",
+  team_lead: "./pages/team_lead_dashboard.html",
+  employee: "./pages/employee_dashboard.html"
+};
 
-    $("#loginForm").on("submit", async function (event) {
-        event.preventDefault();
+function dashboardPathForRole(role) {
+  return DASHBOARD_PATHS[role] || null;
+}
 
-        // Validate login form
-        if (!validateLoginForm()) {return;}
+async function initializeDashboardLink() {
+  const link = document.getElementById("dashboardLink");
+  const token = sessionStorage.getItem("access_token");
+  if (!link || !token) return;
 
-        const login_data = { 
-            email_id: $("#LoginemployeeID").val().trim(),
-            password: $("#password").val()
-        };
+  try {
+    const user = await AuthAPI.get_me(token);
+    const dashboardPath = dashboardPathForRole(user?.role);
+    if (!dashboardPath) {
+      console.error("The sign-in service returned an unsupported role for the dashboard shortcut:", user?.role);
+      return;
+    }
+    link.href = dashboardPath;
+    link.hidden = false;
+  } catch (error) {
+    if (error?.response?.status === 401) {
+      sessionStorage.removeItem("access_token");
+      return;
+    }
+    console.error("Unable to validate the existing session for the dashboard shortcut:", error);
+  }
+}
 
-        // Call login function
-        await login(login_data);
+function initializeHeroAnimation() {
+  const animation = document.getElementById("heroAnimation");
+  const fallback = document.getElementById("heroAnimationFallback");
+  if (!animation || !fallback || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+  const showAnimation = () => {
+    if (!animation.naturalWidth) return;
+    fallback.hidden = true;
+    animation.hidden = false;
+    animation.classList.add("is-loaded");
+  };
+  const showFallback = () => {
+    animation.hidden = true;
+    animation.classList.remove("is-loaded");
+    fallback.hidden = false;
+  };
+
+  animation.addEventListener("load", showAnimation, { once: true });
+  animation.addEventListener("error", showFallback, { once: true });
+  if (animation.complete) {
+    if (animation.naturalWidth) showAnimation();
+    else showFallback();
+  }
+}
+
+function initializeIconTooltips() {
+  if (!window.bootstrap?.Tooltip) return;
+  document.querySelectorAll(".navbar-toggler[title], .btn-close[title]").forEach((target) => {
+    window.bootstrap.Tooltip.getOrCreateInstance(target, {
+      container: "body",
+      placement: "top",
+      trigger: "hover focus"
     });
-});
-
-function validateLoginForm() {
-    let isValid = true;
-    const email = $("#LoginemployeeID").val().trim();
-    const password = $("#password").val();
-
-    $("#LoginemployeeID, #password").removeClass("is-invalid");
-    $("#LoginEmpidDesc, #LoginPasswordDesc").text("");
-
-    if (!email) {
-        raiseInvalid("#LoginemployeeID", "#LoginEmpidDesc", "Email ID is required");
-        isValid = false;
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        raiseInvalid("#LoginemployeeID", "#LoginEmpidDesc", "Please enter a valid email address");
-        isValid = false;
-    }
-
-    if (!password) {
-        raiseInvalid("#password", "#LoginPasswordDesc", "Password is required");
-        isValid = false;
-    } else if (password.length < 3) {
-        raiseInvalid("#password", "#LoginPasswordDesc", "Password must contain at least 8 characters");
-        isValid = false;
-    }
-
-    return isValid;
+  });
 }
 
-function raiseInvalid(inputSelector, errorSelector, message) {
-    $(inputSelector).addClass("is-invalid");
-    $(errorSelector).text(message);
+function setInvalid(input, errorElement, message) {
+  input.classList.add("is-invalid");
+  errorElement.textContent = message;
 }
 
-// Login function
-async function login(data) {
+function validateLoginForm(emailInput, passwordInput, emailError, passwordError) {
+  emailInput.classList.remove("is-invalid");
+  passwordInput.classList.remove("is-invalid");
+  emailError.textContent = "";
+  passwordError.textContent = "";
 
-    const loginBtn = $("#loginBtn");
+  const email = emailInput.value.trim();
+  const password = passwordInput.value;
+  const errors = [];
 
-    try {
+  if (!email) {
+    setInvalid(emailInput, emailError, "Email address is required.");
+    errors.push("Enter your work email.");
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    setInvalid(emailInput, emailError, "Enter a valid email address.");
+    errors.push("Enter a valid work email.");
+  }
 
-        // Prevent multiple login requests
-        loginBtn.prop("disabled", true);
+  if (!password) {
+    setInvalid(passwordInput, passwordError, "Password is required.");
+    errors.push("Enter your password.");
+  }
 
-        // Call authentication API
-        const login_response = await AuthAPI.login(data);
+  return errors;
+}
 
-        console.log("Login successful:", login_response);
+function loginErrorMessage(error) {
+  const response = error?.response?.data;
+  const serverMessage = response?.message || response?.detail;
+  if (Array.isArray(serverMessage)) {
+    return serverMessage.map((item) => item.msg || "Invalid input").join("\n");
+  }
+  if (typeof serverMessage === "string" && serverMessage.trim()) {
+    return serverMessage;
+  }
+  if (error?.code === "ECONNABORTED") {
+    return "The sign-in request timed out. Please try again.";
+  }
+  if (!error?.response) {
+    return "Unable to reach the sign-in service. Check that the backend is running and try again.";
+  }
+  return error?.message || "Unable to sign in. Please check your credentials and try again.";
+}
 
-        // Extract token
-        const token = login_response.access_token;
+async function showLoginAlert(options) {
+  try {
+    return await showSweetAlert(options);
+  } catch (error) {
+    console.error("SweetAlert could not be displayed:", error);
+    window.alert([options.title, options.text].filter(Boolean).join("\n\n"));
+    return { isConfirmed: true };
+  }
+}
 
-        if (!token) {
-            throw new Error("Access token not received from server");
-        }
+async function login(email, password, loginButton) {
+  const originalLabel = loginButton.textContent;
+  loginButton.disabled = true;
+  loginButton.textContent = "Signing in…";
 
-        // Store token for the current browser session
-        sessionStorage.setItem("access_token", token);
-
-        await showSweetAlert({
-            title: "Successfully logged in!",
-            text: "Redirecting to the admin dashboard...",
-            icon: "success",
-            timer: 1500,
-            timerProgressBar: true,
-            showConfirmButton: false
-        });
-
-        window.location.href = "./pages/admin_dashboard.html";
-
+  try {
+    const response = await AuthAPI.login({ email_id: email, password });
+    const token = typeof response?.access_token === "string" ? response.access_token.trim() : "";
+    if (!token) {
+      throw new Error("The sign-in service did not return an access token.");
     }
-    catch (error) {
 
-        console.error("Login failed:", error);
+    sessionStorage.setItem("access_token", token);
+    const user = await AuthAPI.get_me(token);
+    const dashboardPath = dashboardPathForRole(user?.role);
+    if (!dashboardPath) throw new Error("The sign-in service returned an unsupported user role.");
+    await showLoginAlert({
+      title: "Signed in successfully",
+      text: "Continue to your ProjectSphere dashboard.",
+      icon: "success",
+      confirmButtonText: "Open dashboard",
+      allowOutsideClick: false
+    });
 
-        const message = error.response?.data?.detail ||"Unable to login. Please check your credentials.";
+    window.location.assign(new URL(dashboardPath, window.location.href).href);
+  } catch (error) {
+    sessionStorage.removeItem("access_token");
+    const message = loginErrorMessage(error);
+    document.getElementById("LoginEmpidDesc").textContent = message;
+    await showLoginAlert({
+      title: "Unable to sign in",
+      text: message,
+      icon: "error",
+      confirmButtonText: "Try again"
+    });
+  } finally {
+    loginButton.disabled = false;
+    loginButton.textContent = originalLabel;
+  }
+}
 
-        $("#LoginEmpidDesc").text(message);
+function attachLoginHandlers() {
+  const form = document.getElementById("loginForm");
+  if (!form) return;
 
+  const emailInput = document.getElementById("LoginemployeeID");
+  const passwordInput = document.getElementById("password");
+  const emailError = document.getElementById("LoginEmpidDesc");
+  const passwordError = document.getElementById("LoginPasswordDesc");
+  const loginButton = document.getElementById("loginBtn");
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const errors = validateLoginForm(emailInput, passwordInput, emailError, passwordError);
+    if (errors.length) {
+      await showLoginAlert({
+        title: "Check your sign-in details",
+        text: errors.join("\n"),
+        icon: "error",
+        confirmButtonText: "Review details"
+      });
+      return;
     }
-    finally {
+    await login(emailInput.value.trim(), passwordInput.value, loginButton);
+  });
 
-        // Enable login button again
-        loginBtn.prop("disabled", false);
-    }
+  document.getElementById("clearLoginBtn").addEventListener("click", () => {
+    form.reset();
+    emailInput.classList.remove("is-invalid");
+    passwordInput.classList.remove("is-invalid");
+    emailError.textContent = "";
+    passwordError.textContent = "";
+    emailInput.focus();
+  });
 
+  [emailInput, passwordInput].forEach((input) => {
+    input.addEventListener("input", () => {
+      input.classList.remove("is-invalid");
+      if (input === emailInput) emailError.textContent = "";
+      if (input === passwordInput) passwordError.textContent = "";
+    });
+  });
+}
 
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => {
+    initializeIconTooltips();
+    initializeDashboardLink();
+    initializeHeroAnimation();
+    attachLoginHandlers();
+  }, { once: true });
+} else {
+  initializeIconTooltips();
+  initializeDashboardLink();
+  initializeHeroAnimation();
+  attachLoginHandlers();
 }

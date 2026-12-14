@@ -121,9 +121,21 @@ class ProjectService:
         self,
         page: int,
         size: int,
-    )->ProjectDetails:
-
-        return await self.repository.get_all_projects(page,size)
+        current_user: EmployeeData,
+    ) -> list[ProjectDetails]:
+        if current_user.role == "team_lead":
+            return await self.repository.get_all_projects(
+                page,
+                size,
+                lead_id=current_user.employee_id,
+            )
+        if current_user.role == "employee":
+            return await self.repository.get_all_projects(
+                page,
+                size,
+                member_employee_id=current_user.employee_id,
+            )
+        return await self.repository.get_all_projects(page, size)
 
     # UPDATE PROJECT - ADMIN OR ASSIGNED PROJECT LEAD
     async def update_project(

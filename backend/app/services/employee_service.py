@@ -57,6 +57,19 @@ class EmployeeService:
             "employees": employees
         }
 
+    async def get_inactive_employees(
+        self,
+        page: int,
+        size: int,
+    ) -> dict:
+
+        employees, total = await self.repository.get_inactive_employees(page, size)
+
+        return {
+            "pages": (total + size - 1) // size,
+            "employees": employees,
+        }
+
 
     async def get_employee_by_id(
             self, 
@@ -109,6 +122,26 @@ class EmployeeService:
 
         return {
             "message": "Employee deleted successfully",
+            "employee_id": employee_id
+        }
+
+    async def restore_employee(
+            self,
+            employee_id: int
+        ) -> dict:
+
+        employee = await self.repository.get_employee_by_id_including_inactive(
+            employee_id
+        )
+
+        if employee is None:
+            raise EmployeeNotFoundError()
+
+        await self.repository.restore_employee(employee)
+        await self.db.commit()
+
+        return {
+            "message": "Employee restored successfully",
             "employee_id": employee_id
         }
 

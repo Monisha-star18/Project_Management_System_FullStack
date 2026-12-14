@@ -15,6 +15,20 @@ async def test_login_valid(client, admin):
     assert response.json()["access_token"]
 
 
+async def test_login_normalizes_email_case_and_whitespace(client, admin):
+
+    response = await client.post(
+        "/api/auth/login",
+        data={
+            "username": f" {admin.email.upper()} ",
+            "password": "Admin@123"
+        }
+    )
+
+    assert response.status_code == 200
+    assert response.json()["access_token"]
+
+
 # 2. LOGIN - INVALID
 async def test_login_invalid(client, admin):
 
@@ -27,6 +41,22 @@ async def test_login_invalid(client, admin):
     )
 
     assert response.status_code == 401
+
+
+async def test_login_allows_frontend_dev_origin(client):
+
+    origin = "http://127.0.0.1:8765"
+    response = await client.options(
+        "/api/auth/login",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        }
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == origin
 
 
 # 3. GET CURRENT USER - VALID

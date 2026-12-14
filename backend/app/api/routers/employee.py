@@ -67,6 +67,22 @@ async def get_all_employees(
     return await service.get_all_employees(page, size)
 
 
+# GET SOFT-DELETED EMPLOYEES
+@router.get(
+    "/inactive",
+    response_model=PaginatedEmployeeResponse,
+    dependencies=dependAdmin,
+    summary="Get inactive employees",
+    description="Admin only. Retrieve a paginated list of soft-deleted employees that can be restored.",
+)
+async def get_inactive_employees(
+    service: Annotated[EmployeeService, Depends(get_employee_service)],
+    page: int = Query(1, ge=1),
+    size: int = Query(10, ge=1, le=100),
+) -> dict:
+    return await service.get_inactive_employees(page, size)
+
+
 # GET EMPLOYEE BY ID
 @router.get(
     "/{employee_id}",
@@ -110,5 +126,19 @@ async def delete_employee(
     service: Annotated[EmployeeService, Depends(get_employee_service)],
 )-> dict:
     return await service.delete_employee(employee_id)
+
+
+# RESTORE SOFT-DELETED EMPLOYEE
+@router.patch(
+    "/{employee_id}/restore",
+    dependencies=dependAdmin,
+    summary="Restore employee",
+    description="Admin only. Restore a soft-deleted employee by marking their account as active."
+)
+async def restore_employee(
+    employee_id: int,
+    service: Annotated[EmployeeService, Depends(get_employee_service)],
+)-> dict:
+    return await service.restore_employee(employee_id)
 
   

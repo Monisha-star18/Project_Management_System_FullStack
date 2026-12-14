@@ -73,15 +73,16 @@ async def get_project_by_id(
     response_model=list[ProjectResponse],
     dependencies = dependAll,
     summary="Get all accessible projects",
-    description="Retrieve a paginated list of projects. Accessible to authenticated admins, team leads and employees. Supports page and size query parameters."
+    description="Retrieve projects visible to the authenticated user: all projects for admins, led projects for team leads, and allotted projects for employees."
 )
 async def get_all_projects(
     service: ProjectServiceDep,
+    current_user: CurrentUserDep,
     page: Annotated[int, Query(ge=1,le=100)] = 1,
     size: Annotated[int, Query(ge=1, le=100)] = 10,
-)->ProjectDetails:
+) -> list[ProjectResponse]:
     
-    return await service.get_all_projects(page,size)
+    return await service.get_all_projects(page, size, current_user)
 
 
 # UPDATE PROJECT - ADMIN ONLY

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Dashboard · ProjectSphere</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <link rel="stylesheet" href="../styles/dashboard.css">
+</head>
+<body data-dashboard-role="admin">
+  <header class="app-header">
+    <div class="container-fluid app-header__inner">
+      <a class="brand" href="../index.html" aria-label="ProjectSphere home">
+        <span class="brand__mark"><i class="ti ti-layout-dashboard" aria-hidden="true"></i></span>
+        <span>ProjectSphere</span>
+      </a>
+      <div class="account">
+        <div class="account__identity">
+          <span class="account__name" id="accountName">Loading account…</span>
+          <span class="account__role" id="accountRole"></span>
+        </div>
+        <button class="btn btn-quiet" id="logoutButton" type="button">
+          <i class="ti ti-logout" aria-hidden="true"></i>
+          <span>Sign out</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container-fluid dashboard-shell">
+    <section class="page-intro">
+      <div>
+        <p class="eyebrow">WORKSPACE</p>
+        <h1 id="pageTitle">Your overview</h1>
+        <p class="page-intro__copy" id="pageDescription">Keep your projects and work moving forward.</p>
+      </div>
+      <div class="page-intro__actions" id="pageActions"></div>
+    </section>
+
+    <section class="summary-grid" id="summaryCards" aria-label="Workspace summary"></section>
+
+    <nav class="workspace-nav" aria-label="Workspace sections">
+      <button class="workspace-nav__item is-active" data-section="projects" type="button">
+        <i class="ti ti-folders" aria-hidden="true"></i> Projects
+      </button>
+      <button class="workspace-nav__item" data-section="tasks" type="button">
+        <i class="ti ti-checkbox" aria-hidden="true"></i> Tasks
+      </button>
+      <button class="workspace-nav__item" data-section="employees" type="button" data-admin-only>
+        <i class="ti ti-users" aria-hidden="true"></i> People
+      </button>
+      <button class="workspace-nav__item" data-section="reports" type="button">
+        <i class="ti ti-chart-bar" aria-hidden="true"></i> Reports
+      </button>
+    </nav>
+
+    <section class="workspace-panel is-visible" id="projectsPanel" aria-labelledby="projectsHeading">
+      <div class="panel-heading">
+        <div>
+          <h2 id="projectsHeading">Projects</h2>
+          <p>Track delivery, ownership and timelines.</p>
+        </div>
+        <label class="search-field">
+          <i class="ti ti-search" aria-hidden="true"></i>
+          <span class="visually-hidden">Search projects</span>
+          <input id="projectSearch" type="search" placeholder="Search projects">
+        </label>
+      </div>
+      <div class="project-grid" id="projectList" aria-live="polite"></div>
+    </section>
+
+    <section class="workspace-panel" id="tasksPanel" aria-labelledby="tasksHeading" hidden>
+      <div class="panel-heading">
+        <div>
+          <h2 id="tasksHeading">Tasks</h2>
+          <p>Recent work, sorted by latest activity.</p>
+        </div>
+        <label class="search-field">
+          <i class="ti ti-search" aria-hidden="true"></i>
+          <span class="visually-hidden">Search tasks</span>
+          <input id="taskSearch" type="search" placeholder="Search tasks">
+        </label>
+      </div>
+      <div class="table-wrap">
+        <table class="table task-table align-middle">
+          <thead>
+            <tr>
+              <th scope="col">Task</th>
+              <th scope="col">Project</th>
+              <th scope="col">Priority</th>
+              <th scope="col">Status</th>
+              <th scope="col">Progress</th>
+              <th scope="col">Due date</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="taskList"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="workspace-panel" id="employeesPanel" aria-labelledby="employeesHeading" hidden>
+      <div class="panel-heading">
+        <div>
+          <h2 id="employeesHeading">People</h2>
+          <p>Manage employees, roles and access.</p>
+        </div>
+        <div class="panel-heading__actions">
+          <label class="search-field">
+            <i class="ti ti-search" aria-hidden="true"></i>
+            <span class="visually-hidden">Search people</span>
+            <input id="employeeSearch" type="search" placeholder="Search people">
+          </label>
+          <button class="btn btn-outline-brand" id="restoreEmployeeButton" type="button">
+            <i class="ti ti-restore" aria-hidden="true"></i> Restore
+          </button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="table people-table align-middle">
+          <thead>
+            <tr>
+              <th scope="col">Employee</th>
+              <th scope="col">Employee ID</th>
+              <th scope="col">Department</th>
+              <th scope="col">Role</th>
+              <th scope="col">Assignment</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="employeeList"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="workspace-panel" id="reportsPanel" aria-labelledby="reportsHeading" hidden>
+      <div class="panel-heading">
+        <div>
+          <h2 id="reportsHeading">Project reports</h2>
+          <p>Review delivery progress, completed work and team size.</p>
+        </div>
+        <div class="report-controls">
+          <label class="visually-hidden" for="reportProjectSelect">Select a project</label>
+          <select class="form-select" id="reportProjectSelect"></select>
+          <button class="btn btn-brand" id="refreshReportButton" type="button">
+            <i class="ti ti-refresh" aria-hidden="true"></i> Refresh report
+          </button>
+        </div>
+      </div>
+      <div id="reportResult" aria-live="polite">
+        <div class="empty-state">
+          <i class="ti ti-chart-dots-3" aria-hidden="true"></i>
+          <strong>Select a project to view its report</strong>
+          <span>Project metrics will appear here.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal fade" id="formModal" tabindex="-1" aria-labelledby="formModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <form id="actionForm">
+          <div class="modal-header">
+            <div>
+              <p class="eyebrow mb-1" id="formModalEyebrow">WORKSPACE</p>
+              <h2 class="modal-title fs-5" id="formModalTitle">Update details</h2>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" title="Close"></button>
+          </div>
+          <div class="modal-body" id="formModalFields"></div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-quiet" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-brand" id="formSubmitButton">Save changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="teamModal" tabindex="-1" aria-labelledby="teamModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow mb-1">PROJECT TEAM</p>
+            <h2 class="modal-title fs-5" id="teamModalTitle">Project members</h2>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" title="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="team-member-count" id="teamMemberCount"></p>
+          <div class="team-member-list" id="teamMemberList" aria-live="polite"></div>
+          <form id="addTeamMemberForm" hidden>
+            <label class="form-label" for="teamMemberSelect">Add a project member</label>
+            <div class="team-member-add">
+              <select class="form-select" id="teamMemberSelect" required></select>
+              <button class="btn btn-brand" id="addTeamMemberButton" type="submit">Add member</button>
+            </div>
+          </form>
+          <p class="form-text mb-0" id="teamAccessNote"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-quiet" data-bs-dismiss="modal">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="employeeDetailsModal" tabindex="-1" aria-labelledby="employeeDetailsTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow mb-1">EMPLOYEE PROFILE</p>
+            <h2 class="modal-title fs-5" id="employeeDetailsTitle">Employee details</h2>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" title="Close"></button>
+        </div>
+        <div class="modal-body" id="employeeDetailsBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-quiet" data-bs-dismiss="modal">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    <span>ProjectSphere</span>
+    <span>Make meaningful progress, together.</span>
+  </footer>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.21.0/dist/jquery.validate.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script type="module" src="../scripts/pages/dashboard.js"></script>
+</body>
+</html>

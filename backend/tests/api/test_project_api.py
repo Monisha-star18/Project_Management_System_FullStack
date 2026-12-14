@@ -67,6 +67,47 @@ async def test_get_all_projects_valid(client, auth_headers):
     assert isinstance(response.json(), list)
 
 
+async def test_team_lead_only_receives_their_assigned_projects(
+    client, auth_headers, lead_headers, team_lead, test_session
+):
+    other_lead = EmployeeData(
+        full_name="Other Team Lead",
+        email="other.lead@test.com",
+        phone="9876543299",
+        department="IT",
+        role="team_lead",
+        password_hash=hash_password("Lead@123"),
+        joining_date=date(2026, 1, 1),
+        is_active=True,
+    )
+    test_session.add(other_lead)
+    await test_session.commit()
+    await test_session.refresh(other_lead)
+
+    assigned_project_id = await create_project(client, auth_headers, team_lead)
+    other_project = await client.post(
+        "/api/projects/",
+        json={
+            **project_data(other_lead.employee_id),
+            "project_name": "Other Lead Project",
+        },
+        headers=auth_headers,
+    )
+    assert other_project.status_code == 201
+
+    response = await client.get("/api/projects/?page=1&size=10", headers=lead_headers)
+
+    assert response.status_code == 200
+    assert [project["project_id"] for project in response.json()] == [assigned_project_id]
+
+
+async def test_team_lead_with_no_projects_gets_empty_list(client, lead_headers):
+    response = await client.get("/api/projects/?page=1&size=10", headers=lead_headers)
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
 # 4. GET ALL PROJECTS - INVALID
 async def test_get_all_projects_invalid(client, auth_headers):
 

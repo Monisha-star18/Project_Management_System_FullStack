@@ -4,7 +4,7 @@ from app.exceptions.base_exception import AppException
 class EmployeeAlreadyExistsError(AppException):
     def __init__(self):
         super().__init__(
-            message="Employee email or phone already exists",
+            message="An employee with this email address or phone number already exists. Use a different email address or phone number.",
             status_code=409
         )
 

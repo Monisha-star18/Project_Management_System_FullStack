@@ -17,6 +17,13 @@ const EmployeeAPI = {
         );
     },
 
+    get_inactive: async (token, page = 1, size = 10) => {
+        return await BaseAPI.get(
+            "/employees/inactive",
+            authConfig(token, { params: { page, size } })
+        );
+    },
+
     get_by_id: async (employee_id, token) => {
         return await BaseAPI.get(
             `/employees/${employee_id}`,
@@ -35,6 +42,14 @@ const EmployeeAPI = {
     delete: async (employee_id, token) => {
         return await BaseAPI.delete(
             `/employees/${employee_id}`,
+            authConfig(token)
+        );
+    },
+
+    restore: async (employee_id, token) => {
+        return await BaseAPI.patch(
+            `/employees/${employee_id}/restore`,
+            {},
             authConfig(token)
         );
     }

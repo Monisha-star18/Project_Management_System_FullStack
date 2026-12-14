@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 DEPARTMENT = Literal["Unassigned","IT","Finance"]
 ROLE = Literal["admin", "employee", "team_lead"]
@@ -19,6 +19,13 @@ class EmployeeCreate(BaseModel):
                         pattern=r"^[A-Za-z0-9@$!%*?&]+$" )
     joining_date: date 
 
+    @field_validator("joining_date")
+    @classmethod
+    def joining_date_must_be_before_today(cls, value: date) -> date:
+        if value >= date.today():
+            raise ValueError("Joining date must be before today.")
+        return value
+
 class EmployeeDetailsResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
@@ -29,6 +36,7 @@ class EmployeeDetailsResponse(BaseModel):
     phone:str |None = None 
     department:DEPARTMENT
     role: ROLE 
+    joining_date: date | None = None
 
 class EmployeeUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
