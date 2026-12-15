@@ -117,7 +117,7 @@ function showEmployeeDetails(employee, context) {
 }
 
 function openEmployeeForm(employee, context) {
-  const { openForm, isoDate, token, reloadWorkspace, showSuccess } = context;
+  const { state, openForm, isoDate, reloadWorkspace, showSuccess } = context;
   const updating = Boolean(employee);
   const latestJoiningDate = new Date();
   latestJoiningDate.setHours(0, 0, 0, 0);
@@ -149,18 +149,18 @@ function openEmployeeForm(employee, context) {
     if (values.phone.trim()) data.phone = values.phone.trim();
     else if (updating) delete data.phone;
     else data.phone = null;
-    if (updating) await EmployeeAPI.update(employee.employee_id, data, token);
-    else await EmployeeAPI.create(data, token);
+    if (updating) await EmployeeAPI.update(employee.employee_id, data, state.token);
+    else await EmployeeAPI.create(data, state.token);
     await reloadWorkspace();
     await showSuccess(updating ? "Employee updated" : "Employee created", `${values.full_name} has been ${updating ? "updated" : "added"} successfully.`);
   });
 }
 
-async function deleteEmployee(employee, { token, confirmAction, reloadWorkspace, showError, showSuccess }) {
+async function deleteEmployee(employee, { state, confirmAction, reloadWorkspace, showError, showSuccess }) {
   const confirmed = await confirmAction("Delete this employee?", `${employee.full_name} will lose access. You can restore the account later.`, "Delete employee");
   if (!confirmed) return;
   try {
-    await EmployeeAPI.delete(employee.employee_id, token);
+    await EmployeeAPI.delete(employee.employee_id, state.token);
     await reloadWorkspace();
     await showSuccess("Employee deleted", `${employee.full_name}'s account has been deactivated.`);
   } catch (error) {
@@ -168,7 +168,7 @@ async function deleteEmployee(employee, { token, confirmAction, reloadWorkspace,
   }
 }
 
-async function restoreEmployee({ state, token, confirmAction, reloadWorkspace, showError, showSuccess }) {
+async function restoreEmployee({ state, confirmAction, reloadWorkspace, showError, showSuccess }) {
   const restorable = state.inactiveEmployees.filter((employee) => employee.role !== "admin");
   if (!restorable.length) {
     await showSweetAlert({
@@ -200,7 +200,7 @@ async function restoreEmployee({ state, token, confirmAction, reloadWorkspace, s
   const employee = restorable.find((item) => Number(item.employee_id) === employeeId);
   if (!await confirmAction("Restore this employee?", `${employee?.full_name || `Employee #${employeeId}`} will be able to sign in again.`, "Restore employee")) return;
   try {
-    await EmployeeAPI.restore(employeeId, token);
+    await EmployeeAPI.restore(employeeId, state.token);
     await reloadWorkspace();
     await showSuccess("Employee restored", `Employee #${employeeId} is active again.`);
   } catch (error) {
@@ -227,17 +227,17 @@ function openLeadChangeForm(project, context) {
     await ProjectAPI.change_lead(project.project_id, {
       lead_id: Number(values.lead_id),
       remark_on_remove: values.remark_on_remove.trim()
-    }, context.token);
+    }, state.token);
     await reloadWorkspace();
     await showSuccess("Project lead changed", `${state.employees.find((employee) => Number(employee.employee_id) === Number(values.lead_id))?.full_name || `Employee #${values.lead_id}`} is now leading ${project.project_name}.`);
   });
 }
 
-async function deleteProject(project, { token, confirmAction, reloadWorkspace, showError, showSuccess }) {
+async function deleteProject(project, { state, confirmAction, reloadWorkspace, showError, showSuccess }) {
   const confirmed = await confirmAction("Delete this project?", `"${project.project_name}" and its associated records may be permanently removed.`, "Delete project");
   if (!confirmed) return;
   try {
-    await ProjectAPI.delete(project.project_id, token);
+    await ProjectAPI.delete(project.project_id, state.token);
     await reloadWorkspace();
     await showSuccess("Project deleted", `${project.project_name} has been removed.`);
   } catch (error) {

@@ -2,7 +2,7 @@ import { initializeDashboard } from "../utils/dashboard_utilities.js";
 import { getTaskDeadlineState } from "../utils/task_deadline.js";
 import TaskAPI from "../api/task_api.js";
 
-function openProgressForm(task, { token, openForm, reloadWorkspace, showSuccess }) {
+function openProgressForm(task, { state, openForm, reloadWorkspace, showSuccess }) {
   openForm("Update task progress", task.task_title, [
     { name: "progress_percentage", label: "Progress (%)", type: "number", min: 0, max: 100, required: true, value: task.progress_percentage },
     { name: "status", label: "Status", type: "select", required: true, value: task.status, options: [
@@ -18,7 +18,7 @@ function openProgressForm(task, { token, openForm, reloadWorkspace, showSuccess 
       progress_percentage: progress,
       status: values.status,
       remarks: values.remarks.trim() || null
-    }, token);
+    }, state.token);
     await reloadWorkspace();
     await showSuccess("Progress updated", `${task.task_title} is now ${progress}% complete.`);
   });

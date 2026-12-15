@@ -3,7 +3,7 @@ import TaskAPI from "../api/task_api.js";
 import ProjectAllotmentAPI from "../api/project_allotment_api.js";
 
 async function openTaskForm(project, task, context) {
-  const { state, token, openForm, isoDate, showError, showSuccess, reloadWorkspace } = context;
+  const { state, openForm, isoDate, showError, showSuccess, reloadWorkspace } = context;
   if (!project || Number(project.lead_id) !== Number(state.user.employee_id)) {
     await showError(new Error("You can only manage tasks for projects you lead."), "Project access denied");
     return;
@@ -11,7 +11,7 @@ async function openTaskForm(project, task, context) {
 
   let members;
   try {
-    const response = await ProjectAllotmentAPI.get_project_employees(project.project_id, token);
+    const response = await ProjectAllotmentAPI.get_project_employees(project.project_id, state.token);
     members = response.members || [];
   } catch (error) {
     await showError(error, "Unable to load project members");
@@ -46,20 +46,20 @@ async function openTaskForm(project, task, context) {
       description: values.description.trim() || null
     };
     if (updating) {
-      await TaskAPI.update(task.task_id, data, token);
+      await TaskAPI.update(task.task_id, data, state.token);
     } else {
-      await TaskAPI.create(project.project_id, data, token);
+      await TaskAPI.create(project.project_id, data, state.token);
     }
     await reloadWorkspace();
     await showSuccess(updating ? "Task updated" : "Task created", `${values.task_title} has been ${updating ? "updated" : "assigned"} successfully.`);
   });
 }
 
-async function deleteTask(task, { token, confirmAction, reloadWorkspace, showError, showSuccess }) {
+async function deleteTask(task, { state, confirmAction, reloadWorkspace, showError, showSuccess }) {
   const confirmed = await confirmAction("Delete this task?", `"${task.task_title}" will be permanently removed.`, "Delete task");
   if (!confirmed) return;
   try {
-    await TaskAPI.delete(task.task_id, token);
+    await TaskAPI.delete(task.task_id, state.token);
     await reloadWorkspace();
     await showSuccess("Task deleted", `${task.task_title} has been removed.`);
   } catch (error) {

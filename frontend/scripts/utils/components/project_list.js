@@ -65,7 +65,7 @@ function projectLeadOptions(employees, selectedId) {
 }
 
 export function openProjectForm(project, context) {
-  const { state, openForm, isoDate, token, reloadWorkspace, showSuccess } = context;
+  const { state, openForm, isoDate, reloadWorkspace, showSuccess } = context;
   const updating = Boolean(project);
   const fields = [
     { name: "project_name", label: "Project name", required: true, minLength: 3, maxLength: 100, value: project?.project_name || "" },
@@ -102,10 +102,10 @@ export function openProjectForm(project, context) {
     const data = { ...values, project_description: values.project_description.trim() || null };
     if (updating) {
       delete data.lead_id;
-      await ProjectAPI.update(project.project_id, data, token);
+      await ProjectAPI.update(project.project_id, data, state.token);
     } else {
       data.lead_id = Number(data.lead_id);
-      await ProjectAPI.create(data, token);
+      await ProjectAPI.create(data, state.token);
     }
     await reloadWorkspace();
     await showSuccess(updating ? "Project updated" : "Project created", `${values.project_name} is ready to go.`);
