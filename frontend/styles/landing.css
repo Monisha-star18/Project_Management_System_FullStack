@@ -61,27 +61,12 @@ body {
 }
 
 .landing {
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse at 74% 48%, rgba(232, 243, 239, 0.88), transparent 42%),
-    linear-gradient(180deg, #f8fbf9 0%, #ffffff 100%);
+  padding-top: 150px;
+  padding-bottom: 80px;
+  background: var(--color-soft);
 }
 
-.landing__content {
-  display: grid;
-  min-height: 570px;
-  grid-template-columns: minmax(0, 0.92fr) minmax(400px, 1.08fr);
-  align-items: center;
-  gap: clamp(2rem, 5vw, 5rem);
-  padding-top: 4.5rem;
-  padding-bottom: 4.5rem;
-}
 
-.landing__copy {
-  max-width: 590px;
-}
-
-.landing__eyebrow,
 .section-heading__eyebrow {
   display: flex;
   align-items: center;
@@ -93,13 +78,6 @@ body {
   letter-spacing: 0.09em;
 }
 
-.landing__eyebrow span {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #d1a950;
-  box-shadow: 0 0 0 4px rgba(209, 169, 80, 0.14);
-}
 
 .landing h1 {
   max-width: 640px;
@@ -128,7 +106,7 @@ body {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
-  margin-top: 1.75rem;
+  margin-top: 2.5rem;
 }
 
 .btn-cta-primary,
@@ -162,10 +140,6 @@ body {
   box-shadow: 0 10px 20px rgba(52, 123, 104, 0.2);
 }
 
-.btn-cta-secondary {
-  background-color: #ffffff;
-  color: var(--color-brand-hover);
-}
 
 #dashboardLink[hidden],
 .hero-visual__fallback[hidden],
@@ -173,10 +147,6 @@ body {
   display: none;
 }
 
-.btn-cta-secondary:hover {
-  background-color: var(--color-soft);
-  color: var(--color-brand-hover);
-}
 
 .landing__learn-link {
   display: inline-flex;
@@ -200,7 +170,7 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 0.7rem 1.15rem;
-  margin-top: 2rem;
+  margin-top: 2.5rem;
   color: var(--color-muted);
   font-size: var(--fs-xs);
   font-weight: 650;
@@ -219,6 +189,58 @@ body {
 
 .landing__visual {
   min-width: 0;
+}
+
+.about-section {
+  padding: calc(4.5rem + 20px) 0 5rem;
+  background: #ffffff;
+}
+
+.workflow-card {
+  border-color: var(--color-border);
+  background: var(--color-soft);
+}
+
+.workflow-card__number {
+  display: inline-block;
+  margin-bottom: 1.15rem;
+  color: var(--color-brand);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  letter-spacing: 0.09em;
+}
+
+.workflow-card h3,
+.about-audience h3 {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--fs-xl);
+  font-weight: 740;
+  letter-spacing: -0.03em;
+}
+
+.workflow-card p,
+.about-audience p {
+  margin: 0.55rem 0 0;
+  color: var(--color-muted);
+  font-size: var(--fs-sm);
+}
+
+.about-audience {
+  border-color: #b6d2c7;
+  background: var(--color-tint);
+}
+
+.about-audience__icon {
+  display: grid;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--color-brand);
+  font-size: 1.35rem;
 }
 
 .workspace-card__icon {
@@ -395,11 +417,20 @@ body {
     padding-top: 3.25rem;
     padding-bottom: 3.25rem;
   }
+
+  .about-section {
+    padding-top: calc(3.25rem + 20px);
+    padding-bottom: 3.25rem;
+  }
 }
 
 @media (max-width: 575.98px) {
   .nav-brand {
     font-size: var(--fs-base);
+  }
+
+  .landing {
+    padding-top: 60px;
   }
 
   .landing__content {

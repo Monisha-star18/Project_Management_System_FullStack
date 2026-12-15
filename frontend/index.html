@@ -21,12 +21,14 @@
         ProjectSphere
       </a>
 
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavAltMarkup" aria-label="Toggle navigation" title="Toggle navigation">
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavAltMarkup" aria-controls="navbarNavAltMarkup" aria-expanded="false" aria-label="Toggle navigation" title="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
       </button>
 
       <div class="collapse navbar-collapse" id="navbarNavAltMarkup">
         <div class="navbar-nav ms-auto d-flex align-items-center gap-3">
+          <a class="btn btn-outline-light" href="#about">About</a>
+          <a class="btn btn-outline-light" href="#workspaces">Explore workspaces</a>
           <button class="btn btn-outline-light" data-bs-toggle="modal" data-bs-target="#loginModal">Sign in</button>
         </div>
       </div>
@@ -67,36 +69,86 @@
 
 
   <main>
+    <!-- Landing section -->
     <section class="landing" aria-labelledby="heroTitle">
       <div class="container landing__content">
-        <div class="landing__copy">
-          <p class="landing__eyebrow"><span></span> ONE SHARED WORKSPACE</p>
-          <h1 id="heroTitle">Make every project feel <span>in sync.</span></h1>
-          <p class="landing__summary">Bring people, priorities, and deadlines together. ProjectSphere gives every team a clear view of what matters next.</p>
-          <div class="landing__actions">
-            <button class="btn-cta-primary" type="button" data-bs-toggle="modal" data-bs-target="#loginModal">
-              <i class="ti ti-login-2" aria-hidden="true"></i> Sign in
-            </button>
-            <a class="btn-cta-secondary" id="dashboardLink" href="#" hidden>
-              <i class="ti ti-layout-dashboard" aria-hidden="true"></i> Go to dashboard
-            </a>
-            <a class="landing__learn-link" href="#workspaces">Explore workspaces <i class="ti ti-arrow-down" aria-hidden="true"></i></a>
+        <div class="row align-items-start">
+          <!-- Hero content -->
+          <div class="col-12 col-lg-6 landing__copy">
+            <h1 id="heroTitle">Make every project feel <span>in sync.</span></h1>
+            <p class="landing__summary">
+              Bring people, priorities, and deadlines together. ProjectSphere gives every team a clear view of what matters next.
+            </p>
+
+            <div class="landing__actions">
+              <button class="btn-cta-primary" type="button" data-bs-toggle="modal" data-bs-target="#loginModal">
+                <i class="ti ti-login-2" aria-hidden="true"></i>
+                Sign in
+              </button>
+              <a class="landing__learn-link" href="#workspaces">
+                Explore workspaces <i class="ti ti-arrow-down" aria-hidden="true"></i>
+              </a>
+            </div>
+
+            <div class="landing__proof" aria-label="ProjectSphere capabilities">
+              <span><i class="ti ti-check" aria-hidden="true"></i> Clear ownership</span>
+              <span><i class="ti ti-check" aria-hidden="true"></i> Deadline visibility</span>
+              <span><i class="ti ti-check" aria-hidden="true"></i> Progress reports</span>
+            </div>
           </div>
-          <div class="landing__proof" aria-label="ProjectSphere capabilities">
-            <span><i class="ti ti-check" aria-hidden="true"></i> Clear ownership</span>
-            <span><i class="ti ti-check" aria-hidden="true"></i> Deadline visibility</span>
-            <span><i class="ti ti-check" aria-hidden="true"></i> Progress reports</span>
-          </div>
-        </div>
-        <div class="landing__visual">
-          <div class="hero-visual" aria-label="Team collaboration animation">
-            
-          </div> 
+
+          <!-- Hero illustration -->
+          <div class="col-12 col-lg-6 landing__visual">
+            <div class="hero-visual d-flex align-items-start justify-content-center" aria-label="Team collaboration animation">
+              <img
+                src="asserts/images/hero-illustration.png"
+                alt="ProjectSphere team collaboration illustration"
+                class="hero-visual__image img-fluid"
+              >
+            </div>
           </div>
         </div>
       </div>
     </section>
 
+    <!-- About section -->
+    <section class="about-section" id="about" aria-labelledby="aboutTitle">
+      <div class="container">
+        <div class="section-heading">
+          <p class="section-heading__eyebrow">HOW PROJECTSPHERE WORKS</p>
+          <h2 id="aboutTitle">From project setup to progress, all in one place.</h2>
+          <p>ProjectSphere gives everyone a clear next step while keeping the whole team connected.</p>
+        </div>
+
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
+          <article class="workflow-card col h-100 p-4 border rounded-3">
+            <span class="workflow-card__number" aria-hidden="true">01</span>
+            <h3>Set up the project</h3>
+            <p>An admin creates a project, chooses its team lead, and adds the people who will work on it.</p>
+          </article>
+          <article class="workflow-card col h-100 p-4 border rounded-3">
+            <span class="workflow-card__number" aria-hidden="true">02</span>
+            <h3>Plan and assign tasks</h3>
+            <p>The team lead organizes the work, assigns tasks to team members, and sets priorities and due dates.</p>
+          </article>
+          <article class="workflow-card col h-100 p-4 border rounded-3">
+            <span class="workflow-card__number" aria-hidden="true">03</span>
+            <h3>Track progress together</h3>
+            <p>Employees update task progress while the team keeps an eye on deadlines, project status, and reports.</p>
+          </article>
+        </div>
+
+        <div class="about-audience d-flex align-items-start gap-3 mt-3 p-4 border rounded-3">
+          <span class="about-audience__icon" aria-hidden="true"><i class="ti ti-users-group"></i></span>
+          <div>
+            <h3>Who is it for?</h3>
+            <p>ProjectSphere is for organizations where admins coordinate projects, team leads guide delivery, and employees need a straightforward view of their assigned work.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Workspace section -->
     <section class="workspace-section" id="workspaces" aria-labelledby="workspaceTitle">
       <div class="container">
         <div class="section-heading">
@@ -104,6 +156,7 @@
           <h2 id="workspaceTitle">The right view for every role.</h2>
           <p>Shared project context, with focused tools for each person doing the work.</p>
         </div>
+
         <div class="workspace-grid">
           <article class="workspace-card">
             <span class="workspace-card__icon"><i class="ti ti-settings" aria-hidden="true"></i></span>
