@@ -17,7 +17,7 @@ async function initializeDashboardLink() {
   if (!link || !token) return;
 
   try {
-    const user = await AuthAPI.get_me(token);
+    const user = await AuthAPI.get_me();
     const dashboardPath = dashboardPathForRole(user?.role);
     if (!dashboardPath) {
       console.error("The sign-in service returned an unsupported role for the dashboard shortcut:", user?.role);
@@ -142,7 +142,7 @@ async function login(email, password, loginButton) {
     }
 
     sessionStorage.setItem("access_token", token);
-    const user = await AuthAPI.get_me(token);
+    const user = await AuthAPI.get_me();
     const dashboardPath = dashboardPathForRole(user?.role);
     if (!dashboardPath) throw new Error("The sign-in service returned an unsupported user role.");
     await showLoginAlert({

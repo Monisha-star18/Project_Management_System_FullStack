@@ -29,7 +29,7 @@ export const visibleEmployees = () => state.employees.filter((employee) => emplo
 export async function fetchAllProjects() {
   const projects = [];
   for (let page = 1; page <= 100; page += 1) {
-    const batch = await ProjectAPI.get_all(state.token, page, 100);
+    const batch = await ProjectAPI.get_all(page, 100);
     projects.push(...batch);
     if (batch.length < 100) break;
   }
@@ -37,20 +37,20 @@ export async function fetchAllProjects() {
 }
 
 export async function fetchAllEmployees() {
-  const firstPage = await EmployeeAPI.get_all(state.token, 1, 100);
+  const firstPage = await EmployeeAPI.get_all(1, 100);
   const employees = [...(firstPage.employees || [])];
   for (let page = 2; page <= (firstPage.pages || 1); page += 1) {
-    const result = await EmployeeAPI.get_all(state.token, page, 100);
+    const result = await EmployeeAPI.get_all(page, 100);
     employees.push(...(result.employees || []));
   }
   return employees.sort((a, b) => Number(b.employee_id) - Number(a.employee_id));
 }
 
 export async function fetchAllInactiveEmployees() {
-  const firstPage = await EmployeeAPI.get_inactive(state.token, 1, 100);
+  const firstPage = await EmployeeAPI.get_inactive(1, 100);
   const employees = [...(firstPage.employees || [])];
   for (let page = 2; page <= (firstPage.pages || 1); page += 1) {
-    const result = await EmployeeAPI.get_inactive(state.token, page, 100);
+    const result = await EmployeeAPI.get_inactive(page, 100);
     employees.push(...(result.employees || []));
   }
   return employees.sort((a, b) => Number(b.employee_id) - Number(a.employee_id));
@@ -58,14 +58,14 @@ export async function fetchAllInactiveEmployees() {
 
 export async function fetchTasks() {
   if (isEmployee()) {
-    return newestFirst(await TaskAPI.get_my_tasks(state.token), "created_at", "task_id");
+    return newestFirst(await TaskAPI.get_my_tasks(), "created_at", "task_id");
   }
 
   const taskGroups = [];
   for (let index = 0; index < state.projects.length; index += TASK_REQUEST_BATCH_SIZE) {
     const projectBatch = state.projects.slice(index, index + TASK_REQUEST_BATCH_SIZE);
     const results = await Promise.all(
-      projectBatch.map((project) => TaskAPI.get_project_tasks(project.project_id, state.token))
+      projectBatch.map((project) => TaskAPI.get_project_tasks(project.project_id))
     );
     taskGroups.push(...results);
   }
@@ -77,7 +77,7 @@ export async function fetchAllProjectMembers() {
   for (let index = 0; index < state.projects.length; index += TASK_REQUEST_BATCH_SIZE) {
     const projectBatch = state.projects.slice(index, index + TASK_REQUEST_BATCH_SIZE);
     const results = await Promise.all(
-      projectBatch.map((project) => ProjectAllotmentAPI.get_project_employees(project.project_id, state.token))
+      projectBatch.map((project) => ProjectAllotmentAPI.get_project_employees(project.project_id))
     );
     memberGroups.push(...results.map((result) => result.members || []));
   }
@@ -103,5 +103,5 @@ export async function loadWorkspace() {
 }
 
 export async function loadCurrentUser() {
-  return AuthAPI.get_me(state.token);
+  return AuthAPI.get_me();
 }

@@ -18,7 +18,7 @@ function openProgressForm(task, { state, openForm, reloadWorkspace, showSuccess 
       progress_percentage: progress,
       status: values.status,
       remarks: values.remarks.trim() || null
-    }, state.token);
+    });
     await reloadWorkspace();
     await showSuccess("Progress updated", `${task.task_title} is now ${progress}% complete.`);
   });

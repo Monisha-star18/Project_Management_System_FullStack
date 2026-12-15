@@ -98,7 +98,7 @@ export async function loadSelectedReport(context) {
   button.textContent = "Loading report…";
   byId("reportResult").replaceChildren(emptyState("loader-2", "Loading report", "Fetching the latest project metrics."));
   try {
-    const report = await ReportAPI.get_project_report(projectId, state.token);
+    const report = await ReportAPI.get_project_report(projectId);
     if (requestId === state.reportRequestId && projectId === Number(byId("reportProjectSelect").value)) {
       renderReport(report);
     }

@@ -55,7 +55,7 @@ export function renderTeamMembers(project, members, context) {
 }
 
 async function refreshTeamMembers(project, context) {
-  const result = await ProjectAllotmentAPI.get_project_employees(project.project_id, context.state.token);
+  const result = await ProjectAllotmentAPI.get_project_employees(project.project_id);
   renderTeamMembers(project, result.members || [], context);
 }
 
@@ -102,7 +102,7 @@ export async function addProjectMember(event, context) {
   const button = byId("addTeamMemberButton");
   button.disabled = true;
   try {
-    await ProjectAllotmentAPI.add_employee(project.project_id, { employee_id: employeeId }, state.token);
+    await ProjectAllotmentAPI.add_employee(project.project_id, { employee_id: employeeId });
     await reloadWorkspace();
     await refreshTeamMembers(project, context);
     await showSuccess("Member added", `${personName(employeeId, state)} has been added to ${project.project_name}.`);
@@ -123,7 +123,7 @@ export async function removeProjectMember(project, member, context) {
   if (!confirmed) return;
 
   try {
-    await ProjectAllotmentAPI.remove_employee(project.project_id, member.employee_id, context.state.token);
+    await ProjectAllotmentAPI.remove_employee(project.project_id, member.employee_id);
     await reloadWorkspace();
     await refreshTeamMembers(project, context);
     await showSuccess("Member removed", `${member.employee_name} and their project tasks have been removed.`);

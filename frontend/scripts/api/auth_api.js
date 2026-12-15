@@ -2,6 +2,7 @@ import BaseAPI from "./base_api.js";
 
 const AuthAPI = {
 
+    //login end point
     login: async (data) => {
 
         // Convert data into form-encoded format
@@ -17,12 +18,9 @@ const AuthAPI = {
         );
     },
 
-    get_me: async (token) => {
-
-        return await BaseAPI.get(
-            "/auth/me",
-            {headers: {"Authorization": `Bearer ${token}`}}
-        );
+    //returns their profile
+    get_me: async () => {
+        return await BaseAPI.get("/auth/me");
     }
 
 };

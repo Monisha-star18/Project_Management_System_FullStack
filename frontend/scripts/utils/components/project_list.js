@@ -102,10 +102,10 @@ export function openProjectForm(project, context) {
     const data = { ...values, project_description: values.project_description.trim() || null };
     if (updating) {
       delete data.lead_id;
-      await ProjectAPI.update(project.project_id, data, state.token);
+      await ProjectAPI.update(project.project_id, data);
     } else {
       data.lead_id = Number(data.lead_id);
-      await ProjectAPI.create(data, state.token);
+      await ProjectAPI.create(data);
     }
     await reloadWorkspace();
     await showSuccess(updating ? "Project updated" : "Project created", `${values.project_name} is ready to go.`);

@@ -11,7 +11,7 @@ async function openTaskForm(project, task, context) {
 
   let members;
   try {
-    const response = await ProjectAllotmentAPI.get_project_employees(project.project_id, state.token);
+    const response = await ProjectAllotmentAPI.get_project_employees(project.project_id);
     members = response.members || [];
   } catch (error) {
     await showError(error, "Unable to load project members");
@@ -46,9 +46,9 @@ async function openTaskForm(project, task, context) {
       description: values.description.trim() || null
     };
     if (updating) {
-      await TaskAPI.update(task.task_id, data, state.token);
+      await TaskAPI.update(task.task_id, data);
     } else {
-      await TaskAPI.create(project.project_id, data, state.token);
+      await TaskAPI.create(project.project_id, data);
     }
     await reloadWorkspace();
     await showSuccess(updating ? "Task updated" : "Task created", `${values.task_title} has been ${updating ? "updated" : "assigned"} successfully.`);
@@ -59,7 +59,7 @@ async function deleteTask(task, { state, confirmAction, reloadWorkspace, showErr
   const confirmed = await confirmAction("Delete this task?", `"${task.task_title}" will be permanently removed.`, "Delete task");
   if (!confirmed) return;
   try {
-    await TaskAPI.delete(task.task_id, state.token);
+    await TaskAPI.delete(task.task_id);
     await reloadWorkspace();
     await showSuccess("Task deleted", `${task.task_title} has been removed.`);
   } catch (error) {
