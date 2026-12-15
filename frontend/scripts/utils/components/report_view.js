@@ -112,7 +112,7 @@ export async function loadSelectedReport(context) {
       button.disabled = false;
       const icon = element("i", "ti ti-refresh");
       icon.setAttribute("aria-hidden", "true");
-      button.replaceChildren(icon, document.createTextNode(" Refresh report"));
+      button.replaceChildren(icon, document.createTextNode(" Refresh"));
     }
   }
 }

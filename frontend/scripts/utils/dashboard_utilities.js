@@ -186,6 +186,13 @@ export function bindDashboardEvents() {
   ["taskProjectFilter", "taskPriorityFilter", "taskStatusFilter"].forEach((id) => {
     byId(id)?.addEventListener("change", () => renderTasks(dashboardConfig, dashboardContext));
   });
+  byId("clearTaskFilters")?.addEventListener("click", () => {
+    ["taskSearch", "taskProjectFilter", "taskPriorityFilter", "taskStatusFilter"].forEach((id) => {
+      const field = byId(id);
+      if (field) field.value = "";
+    });
+    renderTasks(dashboardConfig, dashboardContext);
+  });
   byId("employeeSearch")?.addEventListener("input", () => dashboardConfig.renderEmployees(dashboardContext));
   byId("reportProjectSelect")?.addEventListener("change", () => loadSelectedReport(dashboardContext));
   byId("refreshReportButton")?.addEventListener("click", () => loadSelectedReport(dashboardContext));

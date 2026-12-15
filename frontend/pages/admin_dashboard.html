@@ -4,16 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f7fb">
-  <title>Dashboard · ProjectSphere</title>
+  <title>Admin Dashboard </title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
   <link rel="stylesheet" href="../styles/dashboard.css">
 </head>
 <body data-dashboard-role="admin">
+  
+  <!-- nav header -->
   <header class="app-header">
     <div class="container-fluid app-header__inner">
-      <a class="brand" href="../index.html" aria-label="ProjectSphere home">
+      <a class="brand" href=# aria-label="ProjectSphere home">
         <span class="brand__mark"><i class="ti ti-layout-dashboard" aria-hidden="true"></i></span>
         <span>ProjectSphere</span>
       </a>
@@ -31,6 +33,8 @@
   </header>
 
   <main class="container-fluid dashboard-shell">
+
+    <!-- dashboard header -->
     <section class="page-intro">
       <div>
         <p class="eyebrow">WORKSPACE</p>
@@ -40,24 +44,34 @@
       <div class="page-intro__actions" id="pageActions"></div>
     </section>
 
-    <section class="summary-grid" id="summaryCards" aria-label="Workspace summary"></section>
+    <!-- summary card grid -->
+    <section class="summary-grid" id="summaryCards" aria-label="Workspace summary">
 
+    </section>
+
+    <!-- report nav bar  -->
     <nav class="workspace-nav" aria-label="Workspace sections">
+      <!-- projects  -->
       <button class="workspace-nav__item is-active" data-section="projects" type="button">
         <i class="ti ti-folders" aria-hidden="true"></i> Projects
       </button>
+      <!-- tasks -->
       <button class="workspace-nav__item" data-section="tasks" type="button">
         <i class="ti ti-checkbox" aria-hidden="true"></i> Tasks
       </button>
+      <!-- employees -->
       <button class="workspace-nav__item" data-section="employees" type="button" data-admin-only>
-        <i class="ti ti-users" aria-hidden="true"></i> People
+        <i class="ti ti-users" aria-hidden="true"></i> Employees
       </button>
+      <!-- project repots -->
       <button class="workspace-nav__item" data-section="reports" type="button">
-        <i class="ti ti-chart-bar" aria-hidden="true"></i> Reports
+        <i class="ti ti-chart-bar" aria-hidden="true"></i>Project Reports
       </button>
     </nav>
 
+    <!-- the Projects panel -->
     <section class="workspace-panel is-visible" id="projectsPanel" aria-labelledby="projectsHeading">
+      <!-- panel heading -->
       <div class="panel-heading">
         <div>
           <h2 id="projectsHeading">Projects</h2>
@@ -69,10 +83,13 @@
           <input id="projectSearch" type="search" placeholder="Search projects">
         </label>
       </div>
+      <!-- panel detils  -->
       <div class="project-grid" id="projectList" aria-live="polite"></div>
     </section>
 
+    <!-- Task panel -->
     <section class="workspace-panel" id="tasksPanel" aria-labelledby="tasksHeading" hidden>
+      <!-- panel heading -->
       <div class="panel-heading">
         <div>
           <h2 id="tasksHeading">Tasks</h2>
@@ -84,6 +101,36 @@
           <input id="taskSearch" type="search" placeholder="Search tasks">
         </label>
       </div>
+      <div class="task-filters" role="group" aria-label="Filter tasks">
+        <label class="filter-field">
+          <span>Project</span>
+          <select class="form-select" id="taskProjectFilter">
+            <option value="">All projects</option>
+          </select>
+        </label>
+        <label class="filter-field">
+          <span>Priority</span>
+          <select class="form-select" id="taskPriorityFilter">
+            <option value="">All priorities</option>
+            <option value="urgent">Urgent</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </label>
+        <label class="filter-field">
+          <span>Status</span>
+          <select class="form-select" id="taskStatusFilter">
+            <option value="">All statuses</option>
+            <option value="todo">To do</option>
+            <option value="in_progress">In progress</option>
+            <option value="on_hold">On hold</option>
+            <option value="completed">Completed</option>
+          </select>
+        </label>
+        <button class="btn btn-quiet" id="clearTaskFilters" type="button">Clear filters</button>
+      </div>
+      <!-- panel detils in table -->
       <div class="table-wrap">
         <table class="table task-table align-middle">
           <thead>
@@ -102,7 +149,9 @@
       </div>
     </section>
 
+    <!-- employee panel -->
     <section class="workspace-panel" id="employeesPanel" aria-labelledby="employeesHeading" hidden>
+      <!-- panel heading -->
       <div class="panel-heading">
         <div>
           <h2 id="employeesHeading">People</h2>
@@ -119,6 +168,7 @@
           </button>
         </div>
       </div>
+      <!-- panel detils in table -->
       <div class="table-wrap">
         <table class="table people-table align-middle">
           <thead>
@@ -136,7 +186,9 @@
       </div>
     </section>
 
+    <!-- project report panel -->
     <section class="workspace-panel" id="reportsPanel" aria-labelledby="reportsHeading" hidden>
+      <!-- panel heading -->
       <div class="panel-heading">
         <div>
           <h2 id="reportsHeading">Project reports</h2>
@@ -146,10 +198,11 @@
           <label class="visually-hidden" for="reportProjectSelect">Select a project</label>
           <select class="form-select" id="reportProjectSelect"></select>
           <button class="btn btn-brand" id="refreshReportButton" type="button">
-            <i class="ti ti-refresh" aria-hidden="true"></i> Refresh report
+            <i class="ti ti-refresh" aria-hidden="true"></i> Refresh
           </button>
         </div>
       </div>
+      <!-- panel detils  -->
       <div id="reportResult" aria-live="polite">
         <div class="empty-state">
           <i class="ti ti-chart-dots-3" aria-hidden="true"></i>
@@ -160,6 +213,9 @@
     </section>
   </main>
 
+  <!-- modals -->
+
+  <!-- Update  -->
   <div class="modal fade" id="formModal" tabindex="-1" aria-labelledby="formModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
       <div class="modal-content">
@@ -181,6 +237,7 @@
     </div>
   </div>
 
+  <!-- project   -->
   <div class="modal fade" id="teamModal" tabindex="-1" aria-labelledby="teamModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
       <div class="modal-content">
@@ -228,6 +285,7 @@
     </div>
   </div>
 
+  <!-- footer -->
   <footer class="app-footer site-footer">
     <span>ProjectSphere</span>
     <span>Make meaningful progress, together.</span>
