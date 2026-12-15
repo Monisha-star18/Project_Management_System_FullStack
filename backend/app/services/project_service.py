@@ -1,14 +1,12 @@
 
-from datetime import timedelta
-
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.exceptions.auth_exception import PermissionDeniedError
 from app.exceptions.project_exception import (
+    InvalidProjectDateError,
     InvalidProjectLeadError,
-    InvalidProjectUpdateError,
     ProjectAccessDeniedError,
     ProjectAlreadyExistsError,
     ProjectNotFoundError,
@@ -79,7 +77,9 @@ class ProjectService:
         project: ProjectCreate,
         current_user: EmployeeData,
     ) -> ProjectDetails:
-        
+        if project.expected_end_date < project.start_date:
+            raise InvalidProjectDateError()
+
         await self._validate_lead(project.lead_id)
 
         try:
@@ -158,12 +158,8 @@ class ProjectService:
 
         end_date = update_data.get("expected_end_date",project.expected_end_date)
 
-        minimum_end_date = start_date + timedelta(days=7)
-
-        if end_date < minimum_end_date:
-            raise InvalidProjectUpdateError(
-                "Project duration must be at least 7 days"
-            )
+        if end_date < start_date:
+            raise InvalidProjectDateError()
 
         if not update_data:
             return project

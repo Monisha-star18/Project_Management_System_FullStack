@@ -19,6 +19,10 @@ from app.repositories.interfaces.employee_repository_interface import (
 from app.repositories.interfaces.project_allotment_repository_interface import (
     ProjectAllotmentRepositoryInterface,
 )
+from app.repositories.interfaces.task_repository_interface import (
+    TaskRepositoryInterface,
+)
+from app.services.employee_removal import ensure_employee_can_be_removed
 from app.schemas.project_allotment import (
     AllotmentCreate,
     AllotmentListResponse,
@@ -31,10 +35,12 @@ class ProjectAllotmentService:
         self,
         repository: ProjectAllotmentRepositoryInterface,
         employee_repository: EmployeeRepositoryInterface,
+        task_repository: TaskRepositoryInterface,
         db: AsyncSession,
     ) -> None:
         self.repository = repository
         self.employee_repository = employee_repository
+        self.task_repository = task_repository
         self.db = db
 
     @staticmethod
@@ -166,6 +172,12 @@ class ProjectAllotmentService:
         
         if allotment is None:
             raise AllotmentNotFoundError()
+
+        await ensure_employee_can_be_removed(
+            self.task_repository,
+            employee_id,
+            project_id,
+        )
 
         try:
             await self.repository.remove_member(allotment)

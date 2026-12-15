@@ -19,6 +19,11 @@ class TaskRepositoryInterface(ABC):
     async def list_tasks(self, *, project_id: int | None = None, employee_id: int | None = None) -> list[TaskDetails]: ...
 
     @abstractmethod
+    async def count_unfinished_tasks(
+        self, employee_id: int, project_id: int | None = None
+    ) -> int: ...
+
+    @abstractmethod
     async def add_task(self, task: TaskDetails) -> TaskDetails: ...
 
     @abstractmethod

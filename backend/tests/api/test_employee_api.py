@@ -1,6 +1,10 @@
 
 from datetime import date, timedelta
 
+from app.models.project import ProjectDetails
+from app.models.project_allotment import ProjectAllotment
+from app.models.task import TaskDetails
+
 
 VALID_EMPLOYEE = {
     "full_name": "Ravi Kumar",
@@ -21,6 +25,44 @@ async def create_employee(client, auth_headers):
     )
     assert response.status_code == 201
     return response.json()["employee_id"]
+
+
+async def add_tasks_across_projects(test_session, employee_id, assigned_by, task_statuses):
+    projects = [
+        ProjectDetails(
+            project_name=f"Removal test project {index}",
+            lead_id=assigned_by,
+            start_date=date.today(),
+            expected_end_date=date.today(),
+            created_by=assigned_by,
+        )
+        for index in range(len(task_statuses))
+    ]
+    test_session.add_all(projects)
+    await test_session.flush()
+
+    allotments = [
+        ProjectAllotment(project_id=project.project_id, employee_id=employee_id)
+        for project in projects
+    ]
+    test_session.add_all(allotments)
+    await test_session.flush()
+
+    tasks = [
+        TaskDetails(
+            allotment_id=allotment.allotment_id,
+            task_title=f"Removal test task {project_index}-{task_index}",
+            assigned_by=assigned_by,
+            start_date=date.today(),
+            due_date=date.today(),
+            status=task_status,
+            progress_percentage=100 if task_status == "completed" else 0,
+        )
+        for project_index, (allotment, statuses) in enumerate(zip(allotments, task_statuses))
+        for task_index, task_status in enumerate(statuses)
+    ]
+    test_session.add_all(tasks)
+    await test_session.commit()
 
 
 # 1. CREATE EMPLOYEE - VALID
@@ -190,6 +232,49 @@ async def test_delete_employee_valid(client, auth_headers):
     response = await client.delete(
         f"/api/employees/{employee_id}",
         headers=auth_headers
+    )
+
+    assert response.status_code == 200
+    assert response.json()["employee_id"] == employee_id
+
+
+async def test_delete_employee_blocked_by_unfinished_tasks_across_projects(
+    client, auth_headers, admin, test_session
+):
+    employee_id = await create_employee(client, auth_headers)
+    await add_tasks_across_projects(
+        test_session,
+        employee_id,
+        admin.employee_id,
+        [["completed"], ["todo"]],
+    )
+
+    response = await client.delete(
+        f"/api/employees/{employee_id}",
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 400
+    assert response.json()["message"] == (
+        "Cannot remove this employee. They have 1 unfinished task. "
+        "Complete or reassign them first."
+    )
+
+
+async def test_delete_employee_allowed_when_all_tasks_are_completed(
+    client, auth_headers, admin, test_session
+):
+    employee_id = await create_employee(client, auth_headers)
+    await add_tasks_across_projects(
+        test_session,
+        employee_id,
+        admin.employee_id,
+        [["completed"], ["completed", "completed"]],
+    )
+
+    response = await client.delete(
+        f"/api/employees/{employee_id}",
+        headers=auth_headers,
     )
 
     assert response.status_code == 200

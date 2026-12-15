@@ -1,5 +1,5 @@
 
-from datetime import date
+from datetime import date, timedelta
 
 from app.core.security import create_access_token, hash_password
 from app.models.employee import EmployeeData
@@ -58,13 +58,14 @@ async def setup_project(
 
 # Task data
 def task_data(employee_id):
+    start_date = date.today()
     return {
         "employee_id": employee_id,
         "task_title": "Develop Login API",
         "description": "Implement authentication",
         "priority": "high",
-        "start_date": "2026-11-11",
-        "due_date": "2026-11-20",
+        "start_date": start_date.isoformat(),
+        "due_date": (start_date + timedelta(days=9)).isoformat(),
     }
 
 
@@ -120,7 +121,25 @@ async def test_create_task_invalid(
     )
 
     data = task_data(employee_id)
-    data["due_date"] = "2026-11-01"
+    data["due_date"] = (date.fromisoformat(data["start_date"]) - timedelta(days=1)).isoformat()
+
+    response = await client.post(
+        f"/api/projects/{project_id}/tasks",
+        json=data,
+        headers=lead_headers,
+    )
+
+    assert response.status_code == 422
+
+
+async def test_create_task_rejects_past_start_date(
+    client, auth_headers, lead_headers, team_lead, test_session
+):
+    project_id, employee_id, _ = await setup_project(
+        client, auth_headers, lead_headers, team_lead, test_session
+    )
+    data = task_data(employee_id)
+    data["start_date"] = (date.today() - timedelta(days=1)).isoformat()
 
     response = await client.post(
         f"/api/projects/{project_id}/tasks",
@@ -264,6 +283,22 @@ async def test_update_task_valid(
 
     assert response.status_code == 200
     assert response.json()["task_title"] == "Updated Login API"
+
+
+async def test_update_task_rejects_past_start_date(
+    client, auth_headers, lead_headers, team_lead, test_session
+):
+    _, _, task_id, _ = await setup_task(
+        client, auth_headers, lead_headers, team_lead, test_session
+    )
+
+    response = await client.patch(
+        f"/api/tasks/{task_id}",
+        json={"start_date": (date.today() - timedelta(days=1)).isoformat()},
+        headers=lead_headers,
+    )
+
+    assert response.status_code == 422
 
 
 # 12. UPDATE TASK - INVALID

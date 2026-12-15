@@ -2,8 +2,9 @@ import { initializeDashboard } from "../utils/dashboard_utilities.js";
 import TaskAPI from "../api/task_api.js";
 import ProjectAllotmentAPI from "../api/project_allotment_api.js";
 
-async function openTaskForm(project, task, context) {
-  const { state, openForm, isoDate, showError, showSuccess, reloadWorkspace } = context;
+async function openTaskForm(project, task, context) 
+{
+  const { state, byId, openForm, isoDate, showError, showSuccess, reloadWorkspace } = context;
   if (!project || Number(project.lead_id) !== Number(state.user.employee_id)) {
     await showError(new Error("You can only manage tasks for projects you lead."), "Project access denied");
     return;
@@ -26,6 +27,10 @@ async function openTaskForm(project, task, context) {
     }))
   ];
   const updating = Boolean(task);
+  const today = isoDate(new Date());
+  const startDate = task?.start_date || today;
+  // Preserve an existing past date until the user changes it.
+  const startDateMin = updating && startDate < today ? startDate : today;
   const fields = [
     { name: "employee_id", label: "Assign to", type: "select", required: true, value: task?.employee_id || "", options },
     { name: "task_title", label: "Task title", required: true, maxLength: 150, value: task?.task_title || "" },
@@ -34,17 +39,23 @@ async function openTaskForm(project, task, context) {
       { value: "low", label: "Low" }, { value: "medium", label: "Medium" },
       { value: "high", label: "High" }, { value: "urgent", label: "Urgent" }
     ] },
-    { name: "start_date", label: "Start date", type: "date", required: true, value: task?.start_date || isoDate(new Date()) },
-    { name: "due_date", label: "Due date", type: "date", required: true, value: task?.due_date || isoDate(new Date(Date.now() + 7 * 86400000)) }
+    { name: "start_date", label: "Start date", type: "date", required: true, min: startDateMin, value: startDate },
+    { name: "due_date", label: "Due date", type: "date", required: true, min: startDate, value: task?.due_date || isoDate(new Date(Date.now() + 7 * 86400000)) }
   ];
 
   openForm(updating ? "Update task" : "Create task", project.project_name, fields, updating ? "Save changes" : "Create task", async (values) => {
-    if (values.due_date < values.start_date) throw new Error("The due date must be on or after the start date.");
+    if ((!updating || values.start_date !== task.start_date) && values.start_date < today) {
+      throw new Error("Start date must be today or later.");
+    }
+    if (values.due_date < values.start_date) {
+      throw new Error("Due date must be on or after the start date.");
+    }
     const data = {
       ...values,
       employee_id: Number(values.employee_id),
       description: values.description.trim() || null
     };
+    if (updating && values.start_date === task.start_date) delete data.start_date;
     if (updating) {
       await TaskAPI.update(task.task_id, data);
     } else {
@@ -53,21 +64,37 @@ async function openTaskForm(project, task, context) {
     await reloadWorkspace();
     await showSuccess(updating ? "Task updated" : "Task created", `${values.task_title} has been ${updating ? "updated" : "assigned"} successfully.`);
   });
+
+  const startDateInput = byId("form-start_date");
+  const dueDateInput = byId("form-due_date");
+  startDateInput.addEventListener("change", () => {
+    startDateInput.min = today;
+    dueDateInput.min = startDateInput.value;
+  });
 }
 
-async function deleteTask(task, { state, confirmAction, reloadWorkspace, showError, showSuccess }) {
-  const confirmed = await confirmAction("Delete this task?", `"${task.task_title}" will be permanently removed.`, "Delete task");
+//delete a task 
+async function deleteTask(task, { state, confirmAction, reloadWorkspace, showError, showSuccess }) 
+{
+  const confirmed = await confirmAction(
+    "Delete this task?", `"${task.task_title}" will be permanently removed.`, "Delete task"
+  );
+
   if (!confirmed) return;
+
   try {
     await TaskAPI.delete(task.task_id);
     await reloadWorkspace();
     await showSuccess("Task deleted", `${task.task_title} has been removed.`);
-  } catch (error) {
+  } 
+  catch (error) {
     await showError(error);
   }
 }
 
-function summaryMetrics({ state }) {
+//Calculate dashboard metrics
+function summaryMetrics({ state }) 
+{
   const completed = state.tasks.filter((task) => task.status === "completed").length;
   const inProgress = state.tasks.filter((task) => task.status !== "completed").length;
   return [
@@ -78,7 +105,9 @@ function summaryMetrics({ state }) {
   ];
 }
 
-function projectActions(project, context) {
+//actions available for each project
+function projectActions(project, context) 
+{
   const { state, openProjectForm, openTeamModal } = context;
   const actions = [
     {
@@ -107,7 +136,9 @@ function projectActions(project, context) {
   return actions;
 }
 
-function taskActions(task, project, context) {
+//actions available for each task
+function taskActions(task, project, context) 
+{
   const { state } = context;
   if (Number(project?.lead_id) !== Number(state.user.employee_id)) return [];
   return [
@@ -127,6 +158,7 @@ function taskActions(task, project, context) {
   ];
 }
 
+//configuring and initializing the lead Dashboard
 const dashboardConfig = {
   role: "team_lead",
   pageTitle: "Team Lead Dashboard",

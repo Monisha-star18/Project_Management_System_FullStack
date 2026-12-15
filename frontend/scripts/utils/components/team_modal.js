@@ -1,4 +1,5 @@
 import ProjectAllotmentAPI from "../../api/project_allotment_api.js";
+import TaskAPI from "../../api/task_api.js";
 import {
   byId,
   element,
@@ -14,7 +15,7 @@ export function renderTeamMembers(project, members, context) {
   byId("teamMemberCount").textContent = `${members.length} ${members.length === 1 ? "member" : "members"} on this project`;
 
   if (!members.length) {
-    memberList.replaceChildren(emptyState("users", "No team members", "There are no active members assigned to this project."));
+    memberList.replaceChildren(emptyState("No team members"));
   } else {
     memberList.replaceChildren(...members.map((member) => {
       const row = element("div", "team-member");
@@ -27,7 +28,28 @@ export function renderTeamMembers(project, members, context) {
       if (Number(member.employee_id) === Number(project.lead_id)) {
         row.append(element("span", "status-pill status-pill--started", "Project lead"));
       } else if (isLead() && Number(project.lead_id) === Number(state.user.employee_id)) {
-        row.append(iconButton("user-minus", "Remove team member", () => removeProjectMember(project, member, context), true, `Remove ${member.employee_name}`));
+        const unfinishedTaskCount = state.tasks.filter((task) =>
+          Number(task.project_id) === Number(project.project_id) &&
+          Number(task.employee_id) === Number(member.employee_id) &&
+          task.status !== "completed"
+        ).length;
+        const removeButton = iconButton(
+          "user-minus",
+          "Remove team member",
+          () => removeProjectMember(project, member, context),
+          true,
+          `Remove ${member.employee_name}`
+        );
+        if (unfinishedTaskCount) {
+          const taskLabel = unfinishedTaskCount === 1 ? "task" : "tasks";
+          identity.append(element(
+            "span",
+            "team-member__task-warning",
+            `Cannot remove this employee. They have ${unfinishedTaskCount} unfinished ${taskLabel} in this project. Complete or reassign them first.`
+          ));
+          removeButton.disabled = true;
+        }
+        row.append(removeButton);
       }
       return row;
     }));
@@ -50,12 +72,19 @@ export function renderTeamMembers(project, members, context) {
   select.disabled = !availableEmployees.length;
   byId("addTeamMemberButton").disabled = !availableEmployees.length || !select.value;
   byId("teamAccessNote").textContent = isLead()
-    ? "Removing a member also permanently removes their tasks from this project."
+    ? "Members can be removed only when all their project tasks are completed. Completed tasks are deleted on removal."
     : "Only the assigned project lead can change team membership.";
 }
 
 async function refreshTeamMembers(project, context) {
-  const result = await ProjectAllotmentAPI.get_project_employees(project.project_id);
+  const [result, tasks] = await Promise.all([
+    ProjectAllotmentAPI.get_project_employees(project.project_id),
+    TaskAPI.get_project_tasks(project.project_id)
+  ]);
+  context.state.tasks = [
+    ...context.state.tasks.filter((task) => Number(task.project_id) !== Number(project.project_id)),
+    ...tasks
+  ];
   renderTeamMembers(project, result.members || [], context);
 }
 
@@ -64,7 +93,7 @@ export async function openTeamModal(project, context) {
   state.currentTeamProject = project;
   byId("teamModalTitle").textContent = project.project_name;
   byId("teamMemberCount").textContent = "Loading project members…";
-  byId("teamMemberList").replaceChildren(emptyState("loader-2", "Loading team", "Fetching active project members."));
+  byId("teamMemberList").replaceChildren(emptyState("Loading team"));
   byId("addTeamMemberForm").hidden = !isLead() || Number(project.lead_id) !== Number(state.user.employee_id);
   byId("teamMemberSelect").disabled = true;
   byId("addTeamMemberButton").disabled = true;
@@ -72,7 +101,7 @@ export async function openTeamModal(project, context) {
   try {
     await refreshTeamMembers(project, context);
   } catch (error) {
-    byId("teamMemberList").replaceChildren(emptyState("alert-circle", "Unable to load team", "Try reopening the team panel."));
+    byId("teamMemberList").replaceChildren(emptyState("Unable to load team"));
     await showError(error, "Unable to load project members");
   }
 }

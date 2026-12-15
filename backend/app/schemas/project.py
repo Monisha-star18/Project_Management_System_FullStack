@@ -1,10 +1,8 @@
 
-from datetime import date, datetime, timedelta
-from typing import Literal, Self
+from datetime import date, datetime
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
-
-from app.exceptions.project_exception import InvalidProjectDurationError
+from pydantic import BaseModel, ConfigDict, Field
 
 ProjectStatus = Literal[
     "planning",
@@ -24,18 +22,6 @@ class ProjectCreate(BaseModel):
     start_date: date
     expected_end_date: date
 
-    
-    @model_validator(mode="after")
-    def validate_dates(self) -> Self:
-        minimum_end_date = self.start_date + timedelta(days=7)
-
-        if self.expected_end_date < minimum_end_date:
-            raise InvalidProjectDurationError()
-
-        return self
-
-
-
 class ProjectUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -51,21 +37,6 @@ class ProjectUpdate(BaseModel):
     start_date: date | None = None
     expected_end_date: date | None = None
     status: ProjectStatus | None = None
-
-    @model_validator(mode="after")
-    def validate_dates(self) -> Self:
-        if (
-            self.start_date is not None
-            and self.expected_end_date is not None
-            and self.expected_end_date
-            < self.start_date + timedelta(days=7)
-        ):
-            raise ValueError(
-                "Project duration must be at least 7 days"
-            )
-
-        return self
-
 
 class ProjectLeadUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")

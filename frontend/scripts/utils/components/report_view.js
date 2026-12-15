@@ -23,7 +23,7 @@ export function reportProjectOptions({ state }) {
     select.append(option);
     select.disabled = true;
     byId("refreshReportButton").disabled = true;
-    byId("reportResult").replaceChildren(emptyState("chart-dots-3", "No projects available", "Create a project before viewing a report."));
+    byId("reportResult").replaceChildren(emptyState("No projects available"));
     return;
   }
 
@@ -96,7 +96,7 @@ export async function loadSelectedReport(context) {
   const button = byId("refreshReportButton");
   button.disabled = true;
   button.textContent = "Loading report…";
-  byId("reportResult").replaceChildren(emptyState("loader-2", "Loading report", "Fetching the latest project metrics."));
+  byId("reportResult").replaceChildren(emptyState("Loading report"));
   try {
     const report = await ReportAPI.get_project_report(projectId);
     if (requestId === state.reportRequestId && projectId === Number(byId("reportProjectSelect").value)) {
@@ -104,7 +104,7 @@ export async function loadSelectedReport(context) {
     }
   } catch (error) {
     if (requestId === state.reportRequestId) {
-      byId("reportResult").replaceChildren(emptyState("alert-circle", "Report unavailable", "Check your access and try again."));
+      byId("reportResult").replaceChildren(emptyState("Report unavailable"));
       await showError(error, "Unable to load project report");
     }
   } finally {

@@ -11,6 +11,10 @@ from app.models.employee import EmployeeData
 from app.repositories.interfaces.employee_repository_interface import (
     EmployeeRepositoryInterface,
 )
+from app.repositories.interfaces.task_repository_interface import (
+    TaskRepositoryInterface,
+)
+from app.services.employee_removal import ensure_employee_can_be_removed
 from app.schemas.employee import EmployeeCreate, EmployeeUpdate
 
 
@@ -19,10 +23,12 @@ class EmployeeService:
     def __init__( 
             self, 
             repository: EmployeeRepositoryInterface, 
+            task_repository: TaskRepositoryInterface,
             db: AsyncSession 
         ) -> None:
 
         self.repository = repository
+        self.task_repository = task_repository
         self.db = db
 
     async def create_employee(
@@ -117,6 +123,10 @@ class EmployeeService:
 
         employee = await self.get_employee_by_id(employee_id)
 
+        await ensure_employee_can_be_removed(
+            self.task_repository,
+            employee_id,
+        )
         await self.repository.soft_delete_employee(employee)
         await self.db.commit()
 

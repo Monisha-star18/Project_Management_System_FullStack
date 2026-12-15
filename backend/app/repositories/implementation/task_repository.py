@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
@@ -39,6 +39,21 @@ class TaskRepository(TaskRepositoryInterface):
             query = query.where(ProjectAllotment.employee_id == employee_id)
         query = query.order_by(TaskDetails.task_id)
         return list((await self.db.scalars(query)).all())
+
+    async def count_unfinished_tasks(
+        self, employee_id: int, project_id: int | None = None
+    ) -> int:
+        query = (
+            select(func.count(TaskDetails.task_id))
+            .join(TaskDetails.allotment)
+            .where(
+                ProjectAllotment.employee_id == employee_id,
+                TaskDetails.status != "completed",
+            )
+        )
+        if project_id is not None:
+            query = query.where(ProjectAllotment.project_id == project_id)
+        return int(await self.db.scalar(query) or 0)
 
     async def add_task(self, task: TaskDetails) -> TaskDetails:
         self.db.add(task)

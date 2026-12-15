@@ -105,8 +105,8 @@ async def get_employee_allotments(
 @router.delete(
     "/{project_id}/allotments/{employee_id}",
     dependencies = dependLead,
-    summary="Remove an employee and delete their tasks in this project",
-    description="Team lead only. Remove an employee from a specified project allotment and delete their associated project tasks. The current project lead cannot be removed through this endpoint."
+    summary="Remove an employee from a project",
+    description="Team lead only. Remove an employee from a project when they have no unfinished tasks in that project. The current project lead cannot be removed through this endpoint."
 )
 async def remove_project_employee(
     project_id: ProjectId,

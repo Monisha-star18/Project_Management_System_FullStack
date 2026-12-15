@@ -19,11 +19,8 @@ export function renderProjects(dashboardConfig, context) {
 
   if (!projects.length) {
     const assigned = dashboardConfig.role === "team_lead" || dashboardConfig.role === "employee";
-    container.replaceChildren(emptyState(
-      "folders",
-      query ? "No matching projects" : assigned ? "No projects assigned yet" : "No projects yet",
-      query ? "Try a different search." : assigned ? "Projects assigned to you will appear here." : "Projects you can access will appear here."
-    ));
+    const heading = query ? "No matching projects" : assigned ? "No projects assigned yet" : "No projects yet";
+    container.replaceChildren(emptyState(heading));
     return;
   }
 
@@ -77,8 +74,31 @@ export function openProjectForm(project, context) {
       required: true,
       options: projectLeadOptions(state.employees)
     }]),
-    { name: "start_date", label: "Start date", type: "date", required: true, value: project?.start_date || isoDate(new Date()) },
-    { name: "expected_end_date", label: "Expected end date", type: "date", required: true, value: project?.expected_end_date || isoDate(new Date(Date.now() + 14 * 86400000)) },
+    {
+      name: "start_date",
+      label: "Start date",
+      type: "date",
+      required: true,
+      value: project?.start_date || isoDate(new Date()),
+      dateOrder: {
+        otherField: "expected_end_date",
+        direction: "before-or-equal",
+        message: "Start date is after the expected end date."
+      }
+    },
+    {
+      name: "expected_end_date",
+      label: "Expected end date",
+      type: "date",
+      required: true,
+      value: project?.expected_end_date || isoDate(new Date(Date.now() + 14 * 86400000)),
+      minFrom: "start_date",
+      dateOrder: {
+        otherField: "start_date",
+        direction: "after-or-equal",
+        message: "Expected end date is before the start date."
+      }
+    },
     ...(updating ? [{
       name: "status",
       label: "Status",
@@ -94,11 +114,6 @@ export function openProjectForm(project, context) {
   ];
 
   openForm(updating ? "Update project" : "Create project", "PROJECTS", fields, updating ? "Save changes" : "Create project", async (values) => {
-    const startDate = Date.parse(`${values.start_date}T00:00:00Z`);
-    const endDate = Date.parse(`${values.expected_end_date}T00:00:00Z`);
-    if (endDate < startDate) throw new Error("The expected end date must be on or after the start date.");
-    if (endDate - startDate < 7 * 86400000) throw new Error("Project duration must be at least 7 days.");
-
     const data = { ...values, project_description: values.project_description.trim() || null };
     if (updating) {
       delete data.lead_id;

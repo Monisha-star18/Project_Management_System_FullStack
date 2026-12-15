@@ -40,11 +40,11 @@ async def test_create_project_valid(client, auth_headers, team_lead):
     assert response.json()["project_name"] == "Test Project"
 
 
-# 2. CREATE PROJECT - INVALID
-async def test_create_project_invalid(client, auth_headers, team_lead):
+# 2. CREATE PROJECT - SHORT DURATION IS VALID
+async def test_create_project_allows_end_date_after_start_date(client, auth_headers, team_lead):
 
     data = project_data(team_lead.employee_id)
-    data["expected_end_date"] = "2026-11-12"
+    data["expected_end_date"] = "2026-11-11"
 
     response = await client.post(
         "/api/projects/",
@@ -52,7 +52,34 @@ async def test_create_project_invalid(client, auth_headers, team_lead):
         headers=auth_headers,
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 201
+
+
+async def test_create_project_allows_equal_dates(client, auth_headers, team_lead):
+    data = project_data(team_lead.employee_id)
+    data["expected_end_date"] = data["start_date"]
+
+    response = await client.post(
+        "/api/projects/",
+        json=data,
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 201
+
+
+async def test_create_project_rejects_end_date_before_start_date(client, auth_headers, team_lead):
+    data = project_data(team_lead.employee_id)
+    data["expected_end_date"] = "2026-11-09"
+
+    response = await client.post(
+        "/api/projects/",
+        json=data,
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 400
+    assert response.json()["message"] == "Expected end date is before the start date."
 
 
 # 3. GET ALL PROJECTS - VALID
@@ -166,11 +193,38 @@ async def test_update_project_invalid(client, auth_headers, team_lead):
 
     response = await client.patch(
         f"/api/projects/{project_id}",
-        json={"expected_end_date": "2026-11-11"},
+        json={"expected_end_date": "2026-11-09"},
         headers=auth_headers,
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+    assert response.json()["message"] == "Expected end date is before the start date."
+
+
+async def test_update_project_rejects_start_date_after_existing_end_date(client, auth_headers, team_lead):
+    project_id = await create_project(client, auth_headers, team_lead)
+
+    response = await client.patch(
+        f"/api/projects/{project_id}",
+        json={"start_date": "2026-12-31"},
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 400
+    assert response.json()["message"] == "Expected end date is before the start date."
+
+
+async def test_update_project_allows_equal_dates(client, auth_headers, team_lead):
+    project_id = await create_project(client, auth_headers, team_lead)
+
+    response = await client.patch(
+        f"/api/projects/{project_id}",
+        json={"expected_end_date": "2026-11-10"},
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["expected_end_date"] == "2026-11-10"
 
 
 # 9. CHANGE PROJECT LEAD - VALID

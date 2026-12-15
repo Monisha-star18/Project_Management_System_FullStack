@@ -26,17 +26,11 @@ class InvalidProjectLeadError(AppException):
         )
 
 
-class InvalidProjectUpdateError(AppException):
-    def __init__(self, message: str) -> None:
+class InvalidProjectDateError(AppException):
+    def __init__(self) -> None:
         super().__init__(
-            message=message,
-            status_code=422,
-        )
-
-class InvalidProjectDurationError(ValueError):
-    def __init__(self):
-        super().__init__(
-            "Project duration must be at least 7 days"
+            message="Expected end date is before the start date.",
+            status_code=400,
         )
 
 class ProjectAccessDeniedError(AppException):

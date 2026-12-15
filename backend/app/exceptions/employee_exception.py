@@ -17,6 +17,20 @@ class EmployeeNotFoundError(AppException):
         )
 
 
+class EmployeeHasUnfinishedTasksError(AppException):
+    def __init__(self, task_count: int, project_scoped: bool = False) -> None:
+        task_label = "task" if task_count == 1 else "tasks"
+        project_scope = " in this project" if project_scoped else ""
+        super().__init__(
+            (
+                "Cannot remove this employee. They have "
+                f"{task_count} unfinished {task_label}{project_scope}. "
+                "Complete or reassign them first."
+            ),
+            status_code=400,
+        )
+
+
 class InvalidEmployeeUpdateError(AppException):
     def __init__(self):
         super().__init__(

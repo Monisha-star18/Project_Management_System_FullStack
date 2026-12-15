@@ -32,10 +32,7 @@ export function renderTasks(dashboardConfig, context) {
     const cell = element("td");
     cell.colSpan = 7;
     const hasFilters = query || projectFilter || priorityFilter || statusFilter;
-    const emptyText = dashboardConfig.role === "employee"
-      ? "Tasks assigned to you will appear here."
-      : "Tasks assigned to your workspace will appear here.";
-    cell.append(emptyState("checkbox", hasFilters ? "No matching tasks" : "No tasks yet", hasFilters ? "Adjust or clear your filters." : emptyText));
+    cell.append(emptyState(hasFilters ? "No matching tasks" : "No tasks yet"));
     row.append(cell);
     body.replaceChildren(row);
     return;

@@ -1,8 +1,9 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
+from pydantic import ValidationError
 
 from app.exceptions.auth_exception import PermissionDeniedError
 from app.exceptions.project_exception import ProjectNotFoundError
@@ -40,12 +41,45 @@ def project():
 @pytest.fixture
 def task():
     allotment = SimpleNamespace(allotment_id=5, project_id=1010, employee_id=202, is_active=True)
+    start_date = date.today() - timedelta(days=10)
     return SimpleNamespace(task_id=10, allotment_id=5, allotment=allotment,
                            task_title="Write tests", description=None, assigned_by=101,
-                           priority="medium", start_date=date(2026, 1, 1),
-                           due_date=date(2026, 1, 10), status="todo", progress_percentage=0,
+                           priority="medium", start_date=start_date,
+                           due_date=start_date + timedelta(days=9), status="todo", progress_percentage=0,
                            remarks=None, created_at=datetime(2026, 1, 1),
                            updated_at=datetime(2026, 1, 1))
+
+
+def valid_task_data():
+    start_date = date.today()
+    return TaskCreate(
+        employee_id=202,
+        task_title="Write tests",
+        start_date=start_date,
+        due_date=start_date + timedelta(days=10),
+    )
+
+
+def test_create_task_rejects_past_start_date():
+    start_date = date.today() - timedelta(days=1)
+    with pytest.raises(ValidationError, match="start_date must be today or later"):
+        TaskCreate(
+            employee_id=202,
+            task_title="Write tests",
+            start_date=start_date,
+            due_date=start_date + timedelta(days=10),
+        )
+
+
+def test_update_task_rejects_past_start_date():
+    with pytest.raises(ValidationError, match="start_date must be today or later"):
+        TaskUpdate(start_date=date.today() - timedelta(days=1))
+
+
+@pytest.mark.parametrize("progress", [0, 4, 101])
+def test_task_progress_out_of_range_is_rejected(progress):
+    with pytest.raises(ValidationError):
+        TaskProgressUpdate(progress_percentage=progress)
 
 
 async def test_create_task_commits(svc, lead, project, task):
@@ -58,8 +92,7 @@ async def test_create_task_commits(svc, lead, project, task):
         new_task.task_id = 10  # Simulate DB-generated ID
 
     repo.add_task.side_effect = assign_id
-    data = TaskCreate(employee_id=202, task_title="Write tests",
-                      start_date="2026-01-01", due_date="2026-01-10")
+    data = valid_task_data()
 
     result = await service.create(1010, data, lead)
 
@@ -71,8 +104,7 @@ async def test_create_task_commits(svc, lead, project, task):
 async def test_create_project_missing(svc, lead):
     service, repo, _ = svc
     repo.get_project.return_value = None
-    data = TaskCreate(employee_id=202, task_title="Write tests",
-                      start_date="2026-01-01", due_date="2026-01-10")
+    data = valid_task_data()
 
     with pytest.raises(ProjectNotFoundError):
         await service.create(999, data, lead)
@@ -81,8 +113,7 @@ async def test_create_project_missing(svc, lead):
 async def test_create_denied_for_non_lead(svc, employee, project):
     service, repo, _ = svc
     repo.get_project.return_value = project
-    data = TaskCreate(employee_id=202, task_title="Write tests",
-                      start_date="2026-01-01", due_date="2026-01-10")
+    data = valid_task_data()
 
     with pytest.raises(TaskProjectAccessDeniedError):
         await service.create(1010, data, employee)
@@ -92,8 +123,7 @@ async def test_create_unallotted_employee(svc, lead, project):
     service, repo, _ = svc
     repo.get_project.return_value = project
     repo.get_allotment.return_value = None
-    data = TaskCreate(employee_id=202, task_title="Write tests",
-                      start_date="2026-01-01", due_date="2026-01-10")
+    data = valid_task_data()
 
     with pytest.raises(TaskAssignmentError):
         await service.create(1010, data, lead)
@@ -195,7 +225,17 @@ async def test_update_task_invalid_dates(svc, lead, project, task):
     repo.get_project.return_value = project
 
     with pytest.raises(InvalidTaskUpdateError):
-        await service.update(10, TaskUpdate(due_date=date(2025, 12, 31)), lead)
+        await service.update(10, TaskUpdate(due_date=task.start_date - timedelta(days=1)), lead)
+
+
+async def test_update_task_rejects_past_changed_start_date(svc, lead, project, task):
+    service, repo, _ = svc
+    repo.get_task.return_value = task
+    repo.get_project.return_value = project
+    data = TaskUpdate.model_construct(start_date=date.today() - timedelta(days=1))
+
+    with pytest.raises(InvalidTaskUpdateError, match="start_date must be today or later"):
+        await service.update(10, data, lead)
 
 
 async def test_update_task_reassign(svc, lead, project, task):
@@ -238,6 +278,16 @@ async def test_progress_50_sets_in_progress(svc, employee, task):
     result = await service.progress(10, TaskProgressUpdate(progress_percentage=50), employee)
 
     assert result.status == "in_progress"
+
+
+@pytest.mark.parametrize("progress", [19, 20])
+async def test_progress_must_increase(svc, employee, task, progress):
+    service, repo, _ = svc
+    task.progress_percentage = 20
+    repo.get_task.return_value = task
+
+    with pytest.raises(InvalidTaskUpdateError, match="greater than the current 20%"):
+        await service.progress(10, TaskProgressUpdate(progress_percentage=progress), employee)
 
 
 async def test_delete_task_commits(svc, lead, project, task):

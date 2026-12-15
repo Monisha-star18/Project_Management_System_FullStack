@@ -128,7 +128,7 @@
             <option value="completed">Completed</option>
           </select>
         </label>
-        <button class="btn btn-quiet" id="clearTaskFilters" type="button">Clear filters</button>
+        <button class="btn btn-clear-filters" id="clearTaskFilters" type="button">Clear filters</button>
       </div>
       <!-- panel detils in table -->
       <div class="table-wrap">
@@ -158,15 +158,29 @@
           <p>Manage employees, roles and access.</p>
         </div>
         <div class="panel-heading__actions">
-          <label class="search-field">
-            <i class="ti ti-search" aria-hidden="true"></i>
-            <span class="visually-hidden">Search people</span>
-            <input id="employeeSearch" type="search" placeholder="Search people">
-          </label>
           <button class="btn btn-outline-brand" id="restoreEmployeeButton" type="button">
             <i class="ti ti-restore" aria-hidden="true"></i> Restore
           </button>
         </div>
+      </div>
+      <div class="employee-filters" role="group" aria-label="Filter employees">
+        <label class="filter-field">
+          <span>Employee ID</span>
+          <input class="form-control" id="employeeSearch" type="search" placeholder="Search ID">
+        </label>
+        <label class="filter-field">
+          <span>Role</span>
+          <select class="form-select" id="employeeRoleFilter">
+            <option value="">All roles</option>
+            <option value="employee">Employee</option>
+            <option value="team_lead">Team lead</option>
+          </select>
+        </label>
+        <label class="filter-field">
+          <span>Email</span>
+          <input class="form-control" id="employeeEmailSearch" type="search" placeholder="Search email">
+        </label>
+        <button class="btn btn-clear-filters" id="clearEmployeeFilters" type="button">Clear filters</button>
       </div>
       <!-- panel detils in table -->
       <div class="table-wrap">

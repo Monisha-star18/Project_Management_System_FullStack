@@ -524,6 +524,14 @@ body {
   white-space: nowrap;
 }
 
+.employee-removal-warning {
+  display: block;
+  max-width: 28rem;
+  margin-top: 0.3rem;
+  color: var(--color-danger);
+  font-size: var(--fs-xs);
+}
+
 .task-filters {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
@@ -531,9 +539,11 @@ body {
   margin: 0 0 1rem;
 }
 
-.task-filters .btn {
-  justify-self: start;
-  white-space: nowrap;
+.employee-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
 }
 
 .filter-field {
@@ -545,7 +555,8 @@ body {
 }
 
 @media (max-width: 767.98px) {
-  .task-filters {
+  .task-filters,
+  .employee-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -562,15 +573,6 @@ body {
 }
 
 .personal-report-metrics {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.employee-project-reports {
-  display: grid;
-  gap: 0.9rem;
-}
-
-.employee-project-report .report-metrics {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
@@ -691,6 +693,47 @@ body {
   border-color: var(--color-brand);
   background: var(--color-brand-soft);
   color: var(--color-brand-dark);
+}
+
+.btn-clear-filters {
+  min-height: 42px;
+  align-self: flex-end;
+  padding: 0 1rem;
+  border: 1px solid var(--color-brand);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-brand);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.btn-clear-filters:hover {
+  border-color: var(--color-brand-dark);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-dark);
+}
+
+.btn-clear-filters:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.btn-clear-filters:active {
+  filter: brightness(0.96);
+}
+
+.btn-clear-filters:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-clear-filters:disabled:hover,
+.btn-clear-filters:disabled:active {
+  border-color: var(--color-brand);
+  background: transparent;
+  color: var(--color-brand);
+  filter: none;
 }
 
 .btn-quiet {
@@ -965,6 +1008,13 @@ body {
   font-size: var(--fs-xs);
 }
 
+.team-member__task-warning {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--color-danger);
+  font-size: var(--fs-xs);
+}
+
 .team-member-add {
   display: flex;
   align-items: center;
@@ -1166,13 +1216,11 @@ body {
   }
 
   .task-filters,
+  .employee-filters,
   .personal-report-metrics {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .employee-project-report .report-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

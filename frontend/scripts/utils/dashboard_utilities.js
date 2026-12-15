@@ -194,6 +194,15 @@ export function bindDashboardEvents() {
     renderTasks(dashboardConfig, dashboardContext);
   });
   byId("employeeSearch")?.addEventListener("input", () => dashboardConfig.renderEmployees(dashboardContext));
+  byId("employeeEmailSearch")?.addEventListener("input", () => dashboardConfig.renderEmployees(dashboardContext));
+  byId("employeeRoleFilter")?.addEventListener("change", () => dashboardConfig.renderEmployees(dashboardContext));
+  byId("clearEmployeeFilters")?.addEventListener("click", () => {
+    ["employeeSearch", "employeeEmailSearch", "employeeRoleFilter"].forEach((id) => {
+      const field = byId(id);
+      if (field) field.value = "";
+    });
+    dashboardConfig.renderEmployees(dashboardContext);
+  });
   byId("reportProjectSelect")?.addEventListener("change", () => loadSelectedReport(dashboardContext));
   byId("refreshReportButton")?.addEventListener("click", () => loadSelectedReport(dashboardContext));
   byId("restoreEmployeeButton")?.addEventListener("click", () => dashboardConfig.restoreEmployee(dashboardContext));

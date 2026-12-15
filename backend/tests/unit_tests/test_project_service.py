@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.exceptions.project_exception import (
-    InvalidProjectUpdateError,
+    InvalidProjectDateError,
     ProjectAccessDeniedError,
     ProjectAlreadyExistsError,
     ProjectNotFoundError,
@@ -60,6 +60,24 @@ async def test_duplicate_project_rolls_back(svc, lead):
     db.rollback.assert_awaited_once()
 
 
+async def test_create_project_rejects_end_date_before_start_date(svc, lead):
+    service, repo, employee_repo, _ = svc
+    data = ProjectCreate(
+        project_name="Website",
+        lead_id=101,
+        start_date="2026-01-02",
+        expected_end_date="2026-01-01",
+    )
+
+    with pytest.raises(InvalidProjectDateError) as error:
+        await service.create_project(data, lead)
+
+    assert error.value.status_code == 400
+    assert error.value.message == "Expected end date is before the start date."
+    employee_repo.get_employee_by_id.assert_not_awaited()
+    repo.create_new_project.assert_not_awaited()
+
+
 async def test_get_project_not_found(svc):
     service, repo, _, _ = svc
     repo.get_project_by_id.return_value = None
@@ -103,14 +121,51 @@ async def test_update_project_denied_for_wrong_lead(svc, project):
         await service.update_project(1010, ProjectUpdate(status="started"), other_user)
 
 
-async def test_update_project_short_duration(svc, project, lead):
+async def test_update_project_rejects_end_date_before_start_date(svc, project, lead):
     service, repo, _, db = svc
     repo.get_project_by_id.return_value = project
 
-    with pytest.raises(InvalidProjectUpdateError):
-        await service.update_project(1010, ProjectUpdate(expected_end_date=date(2026, 1, 5)), lead)
+    with pytest.raises(InvalidProjectDateError):
+        await service.update_project(1010, ProjectUpdate(expected_end_date=date(2025, 12, 31)), lead)
 
     db.commit.assert_not_awaited()
+    repo.update_project.assert_not_awaited()
+
+
+async def test_update_project_allows_equal_dates(svc, project, lead):
+    service, repo, _, db = svc
+    repo.get_project_by_id.return_value = project
+    repo.update_project.return_value = project
+
+    await service.update_project(
+        1010,
+        ProjectUpdate(start_date=date(2026, 1, 1), expected_end_date=date(2026, 1, 1)),
+        lead,
+    )
+
+    repo.update_project.assert_awaited_once_with(
+        project,
+        {"start_date": date(2026, 1, 1), "expected_end_date": date(2026, 1, 1)},
+    )
+    db.commit.assert_awaited_once()
+
+
+async def test_update_project_allows_end_date_after_start_date(svc, project, lead):
+    service, repo, _, db = svc
+    repo.get_project_by_id.return_value = project
+    repo.update_project.return_value = project
+
+    await service.update_project(
+        1010,
+        ProjectUpdate(expected_end_date=date(2026, 1, 2)),
+        lead,
+    )
+
+    repo.update_project.assert_awaited_once_with(
+        project,
+        {"expected_end_date": date(2026, 1, 2)},
+    )
+    db.commit.assert_awaited_once()
 
 
 async def test_update_project_duplicate_rolls_back(svc, project, lead):

@@ -1,3 +1,5 @@
+from datetime import date
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.exceptions.auth_exception import PermissionDeniedError
@@ -277,6 +279,15 @@ class TaskService:
                     f"{field} cannot be null"
                 )
 
+        if (
+            "start_date" in updates
+            and updates["start_date"] != task.start_date
+            and updates["start_date"] < date.today()
+        ):
+            raise InvalidTaskUpdateError(
+                "start_date must be today or later"
+            )
+
         start = updates.get("start_date", task.start_date)
         due = updates.get("due_date", task.due_date)
 
@@ -329,6 +340,11 @@ class TaskService:
             or not task.allotment.is_active
         ):
             raise PermissionDeniedError()
+
+        if data.progress_percentage <= task.progress_percentage:
+            raise InvalidTaskUpdateError(
+                f"Progress must be greater than the current {task.progress_percentage}%"
+            )
 
         if data.progress_percentage == 100:
             new_status = data.status or "completed"

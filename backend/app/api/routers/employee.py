@@ -119,7 +119,7 @@ async def update_employee(
     "/{employee_id}",
     dependencies=dependAdmin,
     summary="Soft delete employee",
-    description="Admin only. Soft delete an employee by marking their account as inactive without permanently removing their record from the database."
+    description="Admin only. Soft delete an employee by marking their account as inactive when they have no unfinished tasks across any project."
 )
 async def delete_employee(
     employee_id: int,

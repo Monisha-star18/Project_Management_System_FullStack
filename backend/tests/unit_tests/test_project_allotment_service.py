@@ -4,7 +4,10 @@ from unittest.mock import AsyncMock
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from app.exceptions.employee_exception import EmployeeNotFoundError
+from app.exceptions.employee_exception import (
+    EmployeeHasUnfinishedTasksError,
+    EmployeeNotFoundError,
+)
 from app.exceptions.project_allotment_exception import (
     AllotmentConflictError,
     AllotmentNotFoundError,
@@ -17,8 +20,13 @@ from app.services.project_allotment_service import ProjectAllotmentService
 
 @pytest.fixture
 def svc():
-    repo, employee_repo, db = AsyncMock(), AsyncMock(), AsyncMock()
-    return ProjectAllotmentService(repo, employee_repo, db), repo, employee_repo, db
+    repo, employee_repo, task_repo, db = AsyncMock(), AsyncMock(), AsyncMock(), AsyncMock()
+    return (
+        ProjectAllotmentService(repo, employee_repo, task_repo, db),
+        repo,
+        employee_repo,
+        db,
+    )
 
 
 @pytest.fixture
@@ -130,12 +138,32 @@ async def test_remove_employee_commits(svc, project_lead, membership):
     service, repo, _, db = svc
     repo.get_project_with_members.return_value = SimpleNamespace(lead_id=project_lead.employee_id)
     repo.get_membership.return_value = membership
+    service.task_repository.count_unfinished_tasks.return_value = 0
 
     result = await service.remove_employee(1010, 101, project_lead)
 
     assert result["employee_id"] == 101
+    service.task_repository.count_unfinished_tasks.assert_awaited_once_with(101, 1010)
     repo.remove_member.assert_awaited_once_with(membership)
     db.commit.assert_awaited_once()
+
+
+async def test_remove_employee_with_unfinished_tasks_is_blocked(svc, project_lead, membership):
+    service, repo, _, db = svc
+    repo.get_project_with_members.return_value = SimpleNamespace(lead_id=project_lead.employee_id)
+    repo.get_membership.return_value = membership
+    service.task_repository.count_unfinished_tasks.return_value = 2
+
+    with pytest.raises(EmployeeHasUnfinishedTasksError) as error:
+        await service.remove_employee(1010, 101, project_lead)
+
+    assert error.value.status_code == 400
+    assert error.value.message == (
+        "Cannot remove this employee. They have 2 unfinished tasks in this project. "
+        "Complete or reassign them first."
+    )
+    repo.remove_member.assert_not_awaited()
+    db.commit.assert_not_awaited()
 
 
 async def test_remove_project_lead_rejected(svc, project_lead):
@@ -161,6 +189,7 @@ async def test_remove_failure_rolls_back(svc, project_lead, membership):
     service, repo, _, db = svc
     repo.get_project_with_members.return_value = SimpleNamespace(lead_id=project_lead.employee_id)
     repo.get_membership.return_value = membership
+    service.task_repository.count_unfinished_tasks.return_value = 0
     repo.remove_member.side_effect = RuntimeError("database error")
 
     with pytest.raises(RuntimeError):

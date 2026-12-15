@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.exceptions.employee_exception import (
     EmployeeAlreadyExistsError,
+    EmployeeHasUnfinishedTasksError,
     EmployeeNotFoundError,
     InvalidEmployeeUpdateError,
 )
@@ -22,8 +23,8 @@ VALID_EMPLOYEE = dict(
 
 @pytest.fixture
 def svc():
-    repo, db = AsyncMock(), AsyncMock()
-    return EmployeeService(repo, db) , repo, db
+    repo, task_repo, db = AsyncMock(), AsyncMock(), AsyncMock()
+    return EmployeeService(repo, task_repo, db), repo, db
 
 
 async def test_create_employee_commits(svc):
@@ -82,6 +83,7 @@ async def test_delete_employee(svc):
     service, repo, db = svc
    
     repo.get_employee_by_id.return_value = SimpleNamespace()
+    service.task_repository.count_unfinished_tasks.return_value = 0
    
     result = await service.delete_employee(101)
    
@@ -89,3 +91,20 @@ async def test_delete_employee(svc):
    
     repo.soft_delete_employee.assert_awaited_once()
     db.commit.assert_awaited_once()
+
+
+async def test_delete_employee_with_unfinished_tasks_is_blocked(svc):
+    service, repo, db = svc
+    repo.get_employee_by_id.return_value = SimpleNamespace()
+    service.task_repository.count_unfinished_tasks.return_value = 2
+
+    with pytest.raises(EmployeeHasUnfinishedTasksError) as error:
+        await service.delete_employee(101)
+
+    assert error.value.status_code == 400
+    assert error.value.message == (
+        "Cannot remove this employee. They have 2 unfinished tasks. "
+        "Complete or reassign them first."
+    )
+    repo.soft_delete_employee.assert_not_awaited()
+    db.commit.assert_not_awaited()

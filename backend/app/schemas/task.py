@@ -18,6 +18,8 @@ class TaskCreate(BaseModel):
 
     @model_validator(mode='after')
     def check_dates(self) -> Self:
+        if self.start_date < date.today():
+            raise ValueError('start_date must be today or later')
         if self.due_date < self.start_date:
             raise ValueError('due_date must be on or after start_date')
         return self
@@ -33,10 +35,20 @@ class TaskUpdate(BaseModel):
     due_date: date | None = None
     remarks: str | None = None
 
+    @model_validator(mode='after')
+    def check_start_date(self) -> Self:
+        if (
+            'start_date' in self.model_fields_set
+            and self.start_date is not None
+            and self.start_date < date.today()
+        ):
+            raise ValueError('start_date must be today or later')
+        return self
+
 
 class TaskProgressUpdate(BaseModel):
     model_config = ConfigDict(extra='forbid')
-    progress_percentage: int = Field(ge=0, le=100)
+    progress_percentage: int = Field(ge=5, le=100)
     status: TaskStatus | None = None
     remarks: str | None = None
 

@@ -54,9 +54,68 @@ function isoDate(date) {
   return local.toISOString().slice(0, 10);
 }
 
+function updateDateMinimums(form, fields) {
+  fields.filter((field) => field.minFrom).forEach((field) => {
+    const input = form.elements.namedItem(field.name);
+    const minimumInput = form.elements.namedItem(field.minFrom);
+    input.min = minimumInput.value;
+  });
+}
+
+function clearDateOrderError(input) {
+  input.parentElement.querySelector(".form-date-order-error")?.remove();
+  if (!input.parentElement.querySelector(".field-error")) {
+    input.classList.remove("is-invalid");
+  }
+}
+
+function validateDateOrder(form, fields) {
+  const changedField = form.dataset.dateOrderChanged;
+  let valid = true;
+  fields.forEach((field) => {
+    const input = form.elements.namedItem(field.name);
+    clearDateOrderError(input);
+    if (field.name !== changedField) return;
+
+    const otherInput = form.elements.namedItem(field.dateOrder.otherField);
+    if (!input.value || !otherInput.value) return;
+    const isValid = field.dateOrder.direction === "before-or-equal"
+      ? input.value <= otherInput.value
+      : input.value >= otherInput.value;
+    if (isValid) return;
+
+    const error = element("small", "field-error form-date-order-error", field.dateOrder.message);
+    input.insertAdjacentElement("afterend", error);
+    input.classList.add("is-invalid");
+    valid = false;
+  });
+  return valid;
+}
+
 export { isoDate };
 
 export function setupFormValidation(form, fields) {
+  const dateOrderFields = fields.filter((field) => field.dateOrder);
+  if (dateOrderFields.length) {
+    const defaultChangedField = dateOrderFields[dateOrderFields.length - 1];
+    form.dataset.dateOrderChanged = defaultChangedField.name;
+    form.dataset.dateOrderFields = JSON.stringify(dateOrderFields);
+    updateDateMinimums(form, fields);
+    dateOrderFields.forEach((field) => {
+      const input = form.elements.namedItem(field.name);
+      const handleDateChange = () => {
+        form.dataset.dateOrderChanged = field.name;
+        updateDateMinimums(form, fields);
+        validateDateOrder(form, dateOrderFields);
+      };
+      input.addEventListener("input", handleDateChange);
+      input.addEventListener("change", handleDateChange);
+    });
+  } else {
+    delete form.dataset.dateOrderChanged;
+    delete form.dataset.dateOrderFields;
+  }
+
   const $ = window.jQuery;
   if (!$?.validator) {
     form.noValidate = false;
@@ -78,6 +137,11 @@ export function setupFormValidation(form, fields) {
       return this.optional(element) || (/^\d{4}-\d{2}-\d{2}$/.test(value) && value < isoDate(new Date()));
     }, "Joining date must be before today.");
   }
+  if (!$.validator.methods.dateMinimum) {
+    $.validator.addMethod("dateMinimum", function (value, element) {
+      return this.optional(element) || !element.min || value >= element.min;
+    }, "Choose a date on or after the minimum date.");
+  }
 
   $(form).off(".validate").removeData("validator").removeData("unobtrusiveValidation");
   form.noValidate = true;
@@ -98,6 +162,12 @@ export function setupFormValidation(form, fields) {
     if (field.type === "date") {
       fieldRules.dateISO = true;
       fieldMessages.dateISO = "Enter a valid date.";
+      if (field.name === "start_date" || field.name === "due_date") {
+        fieldRules.dateMinimum = true;
+        fieldMessages.dateMinimum = field.name === "start_date"
+          ? "Start date must be today or later."
+          : "Due date must be on or after the start date.";
+      }
     }
     if (field.type === "number") {
       fieldRules.number = true;
@@ -113,11 +183,11 @@ export function setupFormValidation(form, fields) {
     }
     if (field.min !== undefined && field.type === "number") {
       fieldRules.min = field.min;
-      fieldMessages.min = `Enter a value of at least ${field.min}.`;
+      fieldMessages.min = field.minMessage || `Enter a value of at least ${field.min}.`;
     }
     if (field.max !== undefined && field.type === "number") {
       fieldRules.max = field.max;
-      fieldMessages.max = `Enter a value no greater than ${field.max}.`;
+      fieldMessages.max = field.maxMessage || `Enter a value no greater than ${field.max}.`;
     }
     if (field.name === "phone") fieldRules.phoneDigits = true;
     if (field.name === "password") fieldRules.passwordCharacters = true;
@@ -160,6 +230,8 @@ export function readFormValues(form) {
 export async function runFormSubmit(event, context) {
   event.preventDefault();
   const form = event.currentTarget;
+  const dateOrderFields = JSON.parse(form.dataset.dateOrderFields || "[]");
+  if (dateOrderFields.length && !validateDateOrder(form, dateOrderFields)) return;
   const isValid = window.jQuery?.validator
     ? window.jQuery(form).valid()
     : form.reportValidity();

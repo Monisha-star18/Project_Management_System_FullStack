@@ -73,11 +73,12 @@ export function statusBadge(status) {
   return element("span", `status-pill status-pill--${status}`, readable(status));
 }
 
-export function emptyState(iconName, heading, detail) {
+// Creates and returns an empty state message with the given heading.
+export function emptyState(heading) {
   const stateNode = element("div", "empty-state");
-  const icon = element("i", `ti ti-${iconName}`);
-  icon.setAttribute("aria-hidden", "true");
-  stateNode.append(icon, element("strong", "", heading), element("span", "", detail));
+
+  stateNode.append( element("strong", "", heading));
+
   return stateNode;
 }
 
