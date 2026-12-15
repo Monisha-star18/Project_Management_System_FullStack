@@ -221,45 +221,6 @@ body {
   min-width: 0;
 }
 
-.hero-visual {
-  position: relative;
-  width: min(100%, 590px);
-  aspect-ratio: 4 / 3;
-  margin: 0 auto;
-}
-
-.hero-visual__glow {
-  position: absolute;
-  z-index: 0;
-  top: 13%;
-  right: 3%;
-  bottom: 11%;
-  left: 3%;
-  border-radius: 50%;
-  background: rgba(215, 236, 226, 0.8);
-  filter: blur(40px);
-}
-
-.hero-visual__fallback,
-.hero-visual__animation {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.hero-visual__animation {
-  opacity: 0;
-  object-fit: contain;
-  transition: opacity 180ms ease;
-}
-
-.hero-visual__animation.is-loaded {
-  opacity: 1;
-}
-
 .workspace-card__icon {
   display: grid;
   flex: 0 0 auto;

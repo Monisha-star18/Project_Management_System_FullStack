@@ -971,6 +971,11 @@ body {
   font-size: var(--fs-xs);
 }
 
+.site-footer {
+  background-color: var(--color-brand);
+  color: #ffffff;
+}
+
 :is(a, button, input, select, textarea):focus-visible {
   outline: 3px solid rgba(52, 123, 104, 0.45);
   outline-offset: 2px;
